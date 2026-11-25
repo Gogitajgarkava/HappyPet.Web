@@ -43,6 +43,22 @@ export function Layout() {
                 <NavLink to="/profile" className={navClass}>
                   პროფილი
                 </NavLink>
+                {user?.role === 'Admin' && (
+                  <NavLink
+                    to="/admin"
+                    className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+                  >
+                    ადმინ პანელი
+                  </NavLink>
+                )}
+                {user?.role === 'Shelter' && (
+                  <NavLink
+                    to="/shelter"
+                    className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+                  >
+                    თავშესაფრის პორტალი
+                  </NavLink>
+                )}
               </>
             )}
           </nav>

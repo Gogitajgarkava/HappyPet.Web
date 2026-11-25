@@ -101,3 +101,294 @@ export interface UpdateUserRequest {
   phoneNumber: string
   address?: string | null
 }
+
+/* ------------------------------------------------------------------ */
+/* Marketplace                                                         */
+/* ------------------------------------------------------------------ */
+
+export type ListingType = 'Sale' | 'Giveaway'
+export type ListingStatus = 'Active' | 'Completed' | 'Expired' | 'Blocked' | 'Withdrawn'
+
+export interface MarketplaceListingPhotoResponse {
+  id: number
+  listingId: number
+  url: string
+  isPrimary: boolean
+  createdAt: string
+}
+
+export interface MarketplaceListingResponse {
+  id: number
+  sellerId: number
+  petId: number | null
+  petName: string
+  species: PetSpecies
+  breed: string | null
+  gender: PetGender
+  birthDate: string
+  ageWeeks: number
+  color: string | null
+  size: PetSize | null
+  isSterilized: boolean
+  isVaccinated: boolean
+  microchipNumber: string | null
+  listingType: ListingType
+  price: number | null
+  currency: string
+  city: string
+  contactPhone: string
+  description: string | null
+  status: ListingStatus
+  expiresAt: string
+  completedAt: string | null
+  blockedAt: string | null
+  blockReason: string | null
+  withdrawnAt: string | null
+  createdAt: string
+  photos: MarketplaceListingPhotoResponse[]
+}
+
+/* ------------------------------------------------------------------ */
+/* Ownership transfers                                                 */
+/* ------------------------------------------------------------------ */
+
+export type OwnershipTransferType = 'Sale' | 'Gift'
+export type OwnershipTransferStatus = 'PendingAirsSync' | 'Synced' | 'Rejected'
+
+export interface OperatorTransferResponse {
+  id: number
+  listingId: number
+  petId: number | null
+  microchipNumber: string | null
+  petName: string
+  species: PetSpecies
+  listingType: ListingType
+  price: number | null
+  currency: string
+  listingCompletedAt: string | null
+  sellerId: number
+  sellerFullName: string
+  buyerUserId: number | null
+  buyerFullName: string
+  buyerPersonalId: string
+  buyerPhone: string | null
+  buyerAddress: string | null
+  transferType: OwnershipTransferType
+  status: OwnershipTransferStatus
+  transferredAt: string
+  airsSyncedAt: string | null
+  airsReference: string | null
+  processedByUserId: number | null
+  processedAt: string | null
+  rejectionReason: string | null
+  operatorNotes: string | null
+  notes: string | null
+  createdAt: string
+}
+
+export interface OperatorDashboardResponse {
+  pendingTransfers: number
+  syncedTransfers: number
+  rejectedTransfers: number
+  totalTransfers: number
+}
+
+export interface MarkOwnershipTransferSyncedRequest {
+  airsReference: string
+  syncedAt?: string | null
+  buyerUserId?: number | null
+  buyerAddress?: string | null
+  notes?: string | null
+}
+
+export interface RejectOwnershipTransferRequest {
+  reason: string
+  notes?: string | null
+}
+
+/* ------------------------------------------------------------------ */
+/* Reminders                                                           */
+/* ------------------------------------------------------------------ */
+
+export type ReminderChannel = 'Email'
+export type ReminderStatus = 'Pending' | 'Sent' | 'Failed' | 'Skipped'
+
+export interface VaccinationReminderResponse {
+  id: number
+  vaccinationId: number
+  petId: number
+  petName: string
+  vaccineName: string
+  dueAt: string
+  offsetDays: number
+  channel: ReminderChannel
+  status: ReminderStatus
+  scheduledFor: string
+  sentAt: string | null
+  attemptCount: number
+  lastError: string | null
+  skipReason: string | null
+  createdAt: string
+}
+
+export interface ReminderRunResponse {
+  runAt: string
+  candidates: number
+  sent: number
+  failed: number
+  skipped: number
+  retried: number
+}
+
+/* ------------------------------------------------------------------ */
+/* Shelters                                                            */
+/* ------------------------------------------------------------------ */
+
+export interface ShelterProfileResponse {
+  id: number
+  userId: number
+  organizationName: string
+  registrationNumber: string | null
+  description: string | null
+  city: string
+  address: string | null
+  phoneNumber: string
+  email: string | null
+  website: string | null
+  isVerified: boolean
+  verifiedAt: string | null
+  verifiedByUserId: number | null
+  isAcceptingApplications: boolean
+  createdAt: string
+  updatedAt: string | null
+}
+
+export interface ShelterSummaryResponse {
+  id: number
+  organizationName: string
+  city: string
+  phoneNumber: string
+  email: string | null
+  website: string | null
+  isVerified: boolean
+  isAcceptingApplications: boolean
+}
+
+export interface ShelterDashboardStats {
+  totalListings: number
+  activeListings: number
+  pausedListings: number
+  adoptedListings: number
+  withdrawnListings: number
+  totalApplications: number
+  pendingApplications: number
+  approvedApplications: number
+  completedAdoptions: number
+}
+
+export interface ShelterDashboardResponse {
+  shelter: ShelterProfileResponse | null
+  stats: ShelterDashboardStats
+}
+
+export interface AdminShelterDashboardResponse {
+  totalShelters: number
+  verifiedShelters: number
+  unverifiedShelters: number
+  activeListings: number
+  pendingApplications: number
+  completedAdoptions: number
+}
+
+export interface UpdateShelterProfileRequest {
+  organizationName: string
+  registrationNumber?: string | null
+  description?: string | null
+  city: string
+  address?: string | null
+  phoneNumber: string
+  email?: string | null
+  website?: string | null
+  isAcceptingApplications?: boolean | null
+}
+
+/* ------------------------------------------------------------------ */
+/* Adoption                                                            */
+/* ------------------------------------------------------------------ */
+
+export type AdoptionListingStatus = 'Active' | 'Paused' | 'Adopted' | 'Withdrawn'
+export type AdoptionApplicationStatus =
+  | 'Pending'
+  | 'Approved'
+  | 'Rejected'
+  | 'Withdrawn'
+  | 'Completed'
+
+export interface AdoptionListingResponse {
+  id: number
+  shelterId: number
+  shelter: ShelterSummaryResponse
+  petId: number
+  petName: string
+  species: PetSpecies
+  breed: string | null
+  gender: PetGender
+  birthDate: string | null
+  ageMonths: number | null
+  color: string | null
+  size: PetSize | null
+  isSterilized: boolean
+  description: string | null
+  city: string
+  adoptionFee: number | null
+  currency: string
+  isUrgent: boolean
+  status: AdoptionListingStatus
+  publishedAt: string
+  closedAt: string | null
+  createdAt: string
+  updatedAt: string | null
+  photos: PetPhotoResponse[]
+}
+
+export interface AdoptionApplicationResponse {
+  id: number
+  listingId: number
+  shelterId: number
+  shelterName: string
+  petId: number
+  petName: string
+  applicantUserId: number
+  applicantFullName: string
+  fullName: string
+  email: string
+  phone: string
+  address: string | null
+  message: string | null
+  status: AdoptionApplicationStatus
+  reviewedAt: string | null
+  reviewedByUserId: number | null
+  decisionNote: string | null
+  withdrawnAt: string | null
+  createdAt: string
+  updatedAt: string | null
+}
+
+export interface CreateAdoptionListingRequest {
+  petId: number
+  description?: string | null
+  city: string
+  adoptionFee?: number | null
+  isUrgent: boolean
+}
+
+export interface UpdateAdoptionListingRequest {
+  description?: string | null
+  city: string
+  adoptionFee?: number | null
+  isUrgent: boolean
+}
+
+export interface ReviewAdoptionApplicationRequest {
+  note?: string | null
+}

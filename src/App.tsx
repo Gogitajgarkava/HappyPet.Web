@@ -1,6 +1,9 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { RoleRoute } from './components/RoleRoute'
+import { AdminLayout } from './components/AdminLayout'
+import { ShelterLayout } from './components/ShelterLayout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -9,6 +12,17 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { PetsPage } from './pages/PetsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ForbiddenPage } from './pages/ForbiddenPage'
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
+import { AdminSheltersPage } from './pages/admin/AdminSheltersPage'
+import { AdminUsersPage } from './pages/admin/AdminUsersPage'
+import { AdminMarketplacePage } from './pages/admin/AdminMarketplacePage'
+import { AdminTransfersPage } from './pages/admin/AdminTransfersPage'
+import { AdminRemindersPage } from './pages/admin/AdminRemindersPage'
+import { ShelterDashboardPage } from './pages/shelter/ShelterDashboardPage'
+import { ShelterProfilePage } from './pages/shelter/ShelterProfilePage'
+import { ShelterListingsPage } from './pages/shelter/ShelterListingsPage'
+import { ShelterListingApplicationsPage } from './pages/shelter/ShelterListingApplicationsPage'
 
 export default function App() {
   return (
@@ -19,11 +33,35 @@ export default function App() {
         <Route path="register" element={<RegisterPage />} />
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="forbidden" element={<ForbiddenPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="profile" element={<ProfilePage />} />
           <Route path="pets" element={<PetsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      <Route element={<RoleRoute roles={['Admin']} />}>
+        <Route path="admin" element={<AdminLayout />}>
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="shelters" element={<AdminSheltersPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="marketplace" element={<AdminMarketplacePage />} />
+          <Route path="transfers" element={<AdminTransfersPage />} />
+          <Route path="reminders" element={<AdminRemindersPage />} />
+        </Route>
+      </Route>
+
+      <Route element={<RoleRoute roles={['Shelter']} />}>
+        <Route path="shelter" element={<ShelterLayout />}>
+          <Route index element={<ShelterDashboardPage />} />
+          <Route path="profile" element={<ShelterProfilePage />} />
+          <Route path="listings" element={<ShelterListingsPage />} />
+          <Route
+            path="listings/:id/applications"
+            element={<ShelterListingApplicationsPage />}
+          />
+        </Route>
       </Route>
     </Routes>
   )
