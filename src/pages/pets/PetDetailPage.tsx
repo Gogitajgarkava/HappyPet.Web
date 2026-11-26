@@ -35,12 +35,22 @@ export function PetDetailPage() {
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const [showLostForm, setShowLostForm] = useState(false)
   const [lostForm, setLostForm] = useState({
-    lastSeenAt: new Date().toISOString().slice(0, 16),
+    lastSeenAt: '',
     latitude: '',
     longitude: '',
     lastSeenAddress: '',
     contactPhone: '',
   })
+
+  function toggleLostForm() {
+    if (!showLostForm) {
+      setLostForm((current) => ({
+        ...current,
+        lastSeenAt: current.lastSeenAt || new Date().toISOString().slice(0, 16),
+      }))
+    }
+    setShowLostForm((value) => !value)
+  }
 
   const petQuery = useQuery({
     queryKey: ['pet', petId],
@@ -331,7 +341,7 @@ export function PetDetailPage() {
                 <Button
                   variant="secondary"
                   className="mt-3"
-                  onClick={() => setShowLostForm((value) => !value)}
+                  onClick={toggleLostForm}
                 >
                   {showLostForm ? 'ფორმის დახურვა' : 'დაკარგულად მონიშვნა'}
                 </Button>

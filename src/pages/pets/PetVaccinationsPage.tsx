@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -74,25 +74,6 @@ export function PetVaccinationsPage() {
     enabled: Number.isFinite(petId),
   })
 
-  useEffect(() => {
-    if (!editing) return
-    setForm({
-      vaccineName: editing.vaccineName,
-      disease: editing.disease ?? '',
-      manufacturer: editing.manufacturer ?? '',
-      manufacturerCountry: editing.manufacturerCountry ?? '',
-      immunityYears: editing.immunityYears,
-      vaccinationType: editing.vaccinationType,
-      batchNumber: editing.batchNumber ?? '',
-      certificateNumber: editing.certificateNumber ?? '',
-      vaccinatedAt: editing.vaccinatedAt.slice(0, 10),
-      veterinarianName: editing.veterinarianName ?? '',
-      clinicName: editing.clinicName ?? '',
-      notes: editing.notes ?? '',
-    })
-    setShowForm(true)
-  }, [editing])
-
   async function refresh() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['pet', petId, 'vaccinations'] }),
@@ -151,6 +132,25 @@ export function PetVaccinationsPage() {
   function openCreate() {
     setEditing(null)
     setForm(emptyForm)
+    setShowForm(true)
+  }
+
+  function startEdit(vaccination: VaccinationResponse) {
+    setEditing(vaccination)
+    setForm({
+      vaccineName: vaccination.vaccineName,
+      disease: vaccination.disease ?? '',
+      manufacturer: vaccination.manufacturer ?? '',
+      manufacturerCountry: vaccination.manufacturerCountry ?? '',
+      immunityYears: vaccination.immunityYears,
+      vaccinationType: vaccination.vaccinationType,
+      batchNumber: vaccination.batchNumber ?? '',
+      certificateNumber: vaccination.certificateNumber ?? '',
+      vaccinatedAt: vaccination.vaccinatedAt.slice(0, 10),
+      veterinarianName: vaccination.veterinarianName ?? '',
+      clinicName: vaccination.clinicName ?? '',
+      notes: vaccination.notes ?? '',
+    })
     setShowForm(true)
   }
 
@@ -432,7 +432,7 @@ export function PetVaccinationsPage() {
                     <Button
                       variant="secondary"
                       className="px-3 py-1.5 text-xs"
-                      onClick={() => setEditing(vaccination)}
+                      onClick={() => startEdit(vaccination)}
                     >
                       რედაქტირება
                     </Button>
