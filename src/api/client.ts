@@ -112,6 +112,33 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return (text ? JSON.parse(text) : undefined) as T
 }
 
+export async function apiRequestBlob(
+  path: string,
+  options: RequestOptions = {},
+): Promise<Blob> {
+  const { retryOnUnauthorized = true, ...init } = options
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: buildHeaders(init),
+    credentials: 'include',
+  })
+
+  if (response.status === 401 && retryOnUnauthorized && !path.includes('/api/v1/auth/')) {
+    const session = await refreshSession()
+    if (session) {
+      return apiRequestBlob(path, { ...options, retryOnUnauthorized: false })
+    }
+    setAccessToken(null)
+    sessionExpiredHandler?.()
+  }
+
+  if (!response.ok) {
+    throw await parseApiError(response)
+  }
+
+  return response.blob()
+}
+
 export async function refreshSession(): Promise<LoginResponse | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {

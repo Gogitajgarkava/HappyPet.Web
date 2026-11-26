@@ -82,6 +82,30 @@ export function HomePage() {
       </section>
 
       <section>
+        <h2 className="text-xl font-bold tracking-tight text-stone-900">საჯარო სერვისები</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { to: '/marketplace', icon: '🛒', title: 'ცხოველების ბაზარი', text: 'აქტიური განცხადებები' },
+            { to: '/adoptions', icon: '🏡', title: 'ადოპცია', text: 'იპოვე ახალი მეგობარი' },
+            { to: '/shelters', icon: '🏠', title: 'თავშესაფრები', text: 'ვერიფიცირებული ორგანიზაციები' },
+            { to: '/lost', icon: '🔎', title: 'დაკარგული ცხოველები', text: 'დაეხმარე დაბრუნებაში' },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="grid size-10 place-items-center rounded-xl bg-stone-50 text-xl">
+                {item.icon}
+              </div>
+              <h3 className="mt-3 font-semibold text-stone-900">{item.title}</h3>
+              <p className="mt-1 text-sm text-stone-600">{item.text}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section>
         <h2 className="text-xl font-bold tracking-tight text-stone-900">რას გთავაზობთ</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           {features.map((feature) => (

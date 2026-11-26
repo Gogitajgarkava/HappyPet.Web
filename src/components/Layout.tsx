@@ -35,10 +35,25 @@ export function Layout() {
             <NavLink to="/" end className={navClass}>
               მთავარი
             </NavLink>
+            <NavLink to="/marketplace" className={navClass}>
+              ბაზარი
+            </NavLink>
+            <NavLink to="/adoptions" className={navClass}>
+              ადოპცია
+            </NavLink>
+            <NavLink to="/shelters" className={navClass}>
+              თავშესაფრები
+            </NavLink>
+            <NavLink to="/lost" className={navClass}>
+              დაკარგულები
+            </NavLink>
             {status === 'authenticated' && (
               <>
                 <NavLink to="/pets" className={navClass}>
                   ჩემი ცხოველები
+                </NavLink>
+                <NavLink to="/adoptions/applications" className={navClass}>
+                  ჩემი განაცხადები
                 </NavLink>
                 <NavLink to="/profile" className={navClass}>
                   პროფილი

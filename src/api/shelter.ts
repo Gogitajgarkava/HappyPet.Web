@@ -4,11 +4,14 @@ import type {
   AdoptionApplicationStatus,
   AdoptionListingResponse,
   AdoptionListingStatus,
+  CreateAdoptionApplicationRequest,
   CreateAdoptionListingRequest,
   PagedResult,
+  PetSpecies,
   ReviewAdoptionApplicationRequest,
   ShelterDashboardResponse,
   ShelterProfileResponse,
+  ShelterSummaryResponse,
   UpdateAdoptionListingRequest,
   UpdateShelterProfileRequest,
 } from '../types/api'
@@ -27,6 +30,69 @@ function toQuery(params: Record<string, QueryValue>) {
 
 export function getMyShelterProfile() {
   return apiRequest<ShelterProfileResponse>('/api/v1/shelters/me')
+}
+
+export interface ShelterFilters {
+  search?: string
+  city?: string
+  page?: number
+  pageSize?: number
+}
+
+export function getShelters(filters: ShelterFilters = {}) {
+  return apiRequest<PagedResult<ShelterSummaryResponse>>(
+    `/api/v1/shelters${toQuery({
+      search: filters.search,
+      city: filters.city,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 20,
+    })}`,
+  )
+}
+
+export function getShelter(id: number) {
+  return apiRequest<ShelterProfileResponse>(`/api/v1/shelters/${id}`)
+}
+
+export interface PublicAdoptionFilters {
+  species?: PetSpecies | ''
+  city?: string
+  search?: string
+  shelterId?: number | null
+  page?: number
+  pageSize?: number
+}
+
+export function getAdoptionListings(filters: PublicAdoptionFilters = {}) {
+  return apiRequest<PagedResult<AdoptionListingResponse>>(
+    `/api/v1/adoptions/listings${toQuery({
+      species: filters.species,
+      city: filters.city,
+      search: filters.search,
+      shelterId: filters.shelterId,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 20,
+    })}`,
+  )
+}
+
+export function applyToAdoptionListing(id: number, payload: CreateAdoptionApplicationRequest) {
+  return apiRequest<AdoptionApplicationResponse>(`/api/v1/adoptions/listings/${id}/applications`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function getMyApplications(page = 1, pageSize = 20) {
+  return apiRequest<PagedResult<AdoptionApplicationResponse>>(
+    `/api/v1/adoptions/applications/my?page=${page}&pageSize=${pageSize}`,
+  )
+}
+
+export function withdrawApplication(id: number) {
+  return apiRequest<AdoptionApplicationResponse>(`/api/v1/adoptions/applications/${id}/withdraw`, {
+    method: 'POST',
+  })
 }
 
 export function upsertMyShelterProfile(payload: UpdateShelterProfileRequest) {

@@ -69,6 +69,92 @@ export interface PetResponse {
   photos: PetPhotoResponse[]
 }
 
+export interface CreatePetRequest {
+  name: string
+  species: PetSpecies
+  breed?: string | null
+  microchipNumber: string
+  birthDate?: string | null
+  gender: PetGender
+  color?: string | null
+  distinguishingMarks?: string | null
+  size?: PetSize | null
+  isSterilized: boolean
+  sterilizedAt?: string | null
+  isLost?: boolean
+}
+
+export type UpdatePetRequest = CreatePetRequest
+
+export interface ReportLostPetRequest {
+  lastSeenAt: string
+  latitude: number
+  longitude: number
+  lastSeenAddress?: string | null
+  contactPhone?: string | null
+}
+
+export interface PublicProfileResponse {
+  petId: number
+  isEnabled: boolean
+  token: string | null
+  publicProfilePath: string | null
+  publicProfileUrl: string | null
+}
+
+export interface PublicPetPhotoResponse {
+  url: string
+  isPrimary: boolean
+}
+
+export interface PublicVaccinationSummary {
+  isVaccinated: boolean
+  count: number
+  lastVaccinatedAt: string | null
+  nextDueAt: string | null
+  isOverdue: boolean
+}
+
+export interface PublicPetProfileResponse {
+  name: string
+  species: PetSpecies
+  breed: string | null
+  gender: PetGender
+  birthDate: string | null
+  color: string | null
+  distinguishingMarks: string | null
+  size: PetSize | null
+  isSterilized: boolean
+  isLost: boolean
+  lostAt: string | null
+  lastSeenAt: string | null
+  lastSeenAddress: string | null
+  contactPhone: string | null
+  isDeceased: boolean
+  deceasedAt: string | null
+  photos: PublicPetPhotoResponse[]
+  vaccinations: PublicVaccinationSummary
+}
+
+export interface LostPetResponse {
+  id: number
+  name: string
+  species: PetSpecies
+  breed: string | null
+  gender: PetGender
+  color: string | null
+  distinguishingMarks: string | null
+  lostAt: string | null
+  lastSeenAt: string | null
+  lastSeenLatitude: number | null
+  lastSeenLongitude: number | null
+  lastSeenAddress: string | null
+  contactPhone: string | null
+  distanceKm: number | null
+  createdAt: string
+  photos: PetPhotoResponse[]
+}
+
 export interface PagedResult<T> {
   items: T[]
   page: number
@@ -391,4 +477,52 @@ export interface UpdateAdoptionListingRequest {
 
 export interface ReviewAdoptionApplicationRequest {
   note?: string | null
+}
+
+export interface CreateAdoptionApplicationRequest {
+  fullName: string
+  email: string
+  phone: string
+  address?: string | null
+  message?: string | null
+}
+
+/* ------------------------------------------------------------------ */
+/* Marketplace requests                                                */
+/* ------------------------------------------------------------------ */
+
+export interface CreateMarketplaceListingRequest {
+  petId?: number | null
+  petName: string
+  species: PetSpecies
+  breed?: string | null
+  gender: PetGender
+  birthDate: string
+  color?: string | null
+  size?: PetSize | null
+  isSterilized: boolean
+  isVaccinated: boolean
+  microchipNumber?: string | null
+  listingType: ListingType
+  price?: number | null
+  city: string
+  contactPhone: string
+  description?: string | null
+}
+
+export type UpdateMarketplaceListingRequest = CreateMarketplaceListingRequest
+
+export interface CompleteMarketplaceListingRequest {
+  buyerUserId?: number | null
+  buyerFullName: string
+  buyerPersonalId: string
+  buyerPhone?: string | null
+  buyerAddress?: string | null
+  transferredAt?: string | null
+  notes?: string | null
+}
+
+export interface CompleteMarketplaceListingResponse {
+  listing: MarketplaceListingResponse
+  ownershipTransfer: OperatorTransferResponse
 }

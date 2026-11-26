@@ -11,6 +11,19 @@ import { VerifyEmailPage } from './pages/VerifyEmailPage'
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { PetsPage } from './pages/PetsPage'
+import { LostPetsPage } from './pages/LostPetsPage'
+import { PublicPetPage } from './pages/PublicPetPage'
+import { PetFormPage } from './pages/pets/PetFormPage'
+import { PetDetailPage } from './pages/pets/PetDetailPage'
+import { MarketplacePage } from './pages/marketplace/MarketplacePage'
+import { MarketplaceListingPage } from './pages/marketplace/MarketplaceListingPage'
+import { MarketplaceFormPage } from './pages/marketplace/MarketplaceFormPage'
+import { MyMarketplacePage } from './pages/marketplace/MyMarketplacePage'
+import { AdoptionsPage } from './pages/adoptions/AdoptionsPage'
+import { AdoptionDetailPage } from './pages/adoptions/AdoptionDetailPage'
+import { MyApplicationsPage } from './pages/adoptions/MyApplicationsPage'
+import { SheltersPage } from './pages/shelters/SheltersPage'
+import { ShelterPublicPage } from './pages/shelters/ShelterPublicPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ForbiddenPage } from './pages/ForbiddenPage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
@@ -34,9 +47,24 @@ export default function App() {
         <Route path="verify-email" element={<VerifyEmailPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage />} />
         <Route path="forbidden" element={<ForbiddenPage />} />
+        <Route path="marketplace" element={<MarketplacePage />} />
+        <Route path="marketplace/:id" element={<MarketplaceListingPage />} />
+        <Route path="adoptions" element={<AdoptionsPage />} />
+        <Route path="adoptions/:id" element={<AdoptionDetailPage />} />
+        <Route path="shelters" element={<SheltersPage />} />
+        <Route path="shelters/:id" element={<ShelterPublicPage />} />
+        <Route path="lost" element={<LostPetsPage />} />
+        <Route path="p/:token" element={<PublicPetPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="profile" element={<ProfilePage />} />
           <Route path="pets" element={<PetsPage />} />
+          <Route path="pets/new" element={<PetFormPage />} />
+          <Route path="pets/:id" element={<PetDetailPage />} />
+          <Route path="pets/:id/edit" element={<PetFormPage />} />
+          <Route path="marketplace/new" element={<MarketplaceFormPage />} />
+          <Route path="marketplace/my" element={<MyMarketplacePage />} />
+          <Route path="marketplace/:id/edit" element={<MarketplaceFormPage />} />
+          <Route path="adoptions/applications" element={<MyApplicationsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
