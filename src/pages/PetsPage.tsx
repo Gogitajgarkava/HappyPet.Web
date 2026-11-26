@@ -102,12 +102,20 @@ export function PetsPage() {
         title="ჩემი ცხოველები"
         description="ყველა შენი დარეგისტრირებული ცხოველი ერთ სივრცეში."
         action={
-          <Link
-            to="/pets/new"
-            className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
-          >
-            + ცხოველის დამატება
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/vaccinations/due"
+              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
+            >
+              მოახლოებული ვაქცინაციები
+            </Link>
+            <Link
+              to="/pets/new"
+              className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
+            >
+              + ცხოველის დამატება
+            </Link>
+          </div>
         }
       />
 

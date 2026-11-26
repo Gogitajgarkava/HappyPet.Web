@@ -467,6 +467,15 @@ export function PetDetailPage() {
               <Link to={`/pets/${pet.id}/edit`} className="block text-brand-700 hover:underline">
                 მონაცემების რედაქტირება
               </Link>
+              <Link
+                to={`/pets/${pet.id}/vaccinations`}
+                className="block text-brand-700 hover:underline"
+              >
+                ვაქცინაციის ისტორია და შეხსენებები
+              </Link>
+              <Link to="/vaccinations/due" className="block text-brand-700 hover:underline">
+                მოახლოებული ვაქცინაციები
+              </Link>
               <Link to="/lost" className="block text-brand-700 hover:underline">
                 დაკარგული ცხოველების გვერდი
               </Link>

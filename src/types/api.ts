@@ -479,6 +479,61 @@ export interface ReviewAdoptionApplicationRequest {
   note?: string | null
 }
 
+/* ------------------------------------------------------------------ */
+/* Vaccinations                                                        */
+/* ------------------------------------------------------------------ */
+
+export type VaccinationType = 'Prophylactic' | 'Mandatory'
+
+export interface VaccinationResponse {
+  id: number
+  petId: number
+  petName: string
+  vaccineName: string
+  disease: string | null
+  manufacturer: string | null
+  manufacturerCountry: string | null
+  immunityYears: number | null
+  vaccinationType: VaccinationType | null
+  isNextDueOverridden: boolean
+  batchNumber: string | null
+  certificateNumber: string | null
+  vaccinatedAt: string
+  nextDueAt: string | null
+  daysUntilDue: number | null
+  isOverdue: boolean
+  veterinarianName: string | null
+  clinicName: string | null
+  notes: string | null
+  airsVaccinationId: string | null
+  createdAt: string
+}
+
+export interface CreateVaccinationRequest {
+  vaccineName: string
+  disease?: string | null
+  manufacturer?: string | null
+  manufacturerCountry?: string | null
+  immunityYears?: number | null
+  vaccinationType?: VaccinationType | null
+  overrideNextDueDate?: boolean
+  batchNumber?: string | null
+  certificateNumber?: string | null
+  vaccinatedAt: string
+  nextDueAt?: string | null
+  veterinarianName?: string | null
+  clinicName?: string | null
+  notes?: string | null
+}
+
+export type UpdateVaccinationRequest = CreateVaccinationRequest
+
+export interface VaccinationImportResult {
+  imported: number
+  skipped: number
+  items: VaccinationResponse[]
+}
+
 export interface CreateAdoptionApplicationRequest {
   fullName: string
   email: string

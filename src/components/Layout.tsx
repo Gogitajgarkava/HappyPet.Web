@@ -55,6 +55,9 @@ export function Layout() {
                 <NavLink to="/adoptions/applications" className={navClass}>
                   ჩემი განაცხადები
                 </NavLink>
+                <NavLink to="/reminders" className={navClass}>
+                  შეხსენებები
+                </NavLink>
                 <NavLink to="/profile" className={navClass}>
                   პროფილი
                 </NavLink>

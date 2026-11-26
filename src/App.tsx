@@ -13,8 +13,11 @@ import { ProfilePage } from './pages/ProfilePage'
 import { PetsPage } from './pages/PetsPage'
 import { LostPetsPage } from './pages/LostPetsPage'
 import { PublicPetPage } from './pages/PublicPetPage'
+import { DueVaccinationsPage } from './pages/DueVaccinationsPage'
+import { RemindersPage } from './pages/RemindersPage'
 import { PetFormPage } from './pages/pets/PetFormPage'
 import { PetDetailPage } from './pages/pets/PetDetailPage'
+import { PetVaccinationsPage } from './pages/pets/PetVaccinationsPage'
 import { MarketplacePage } from './pages/marketplace/MarketplacePage'
 import { MarketplaceListingPage } from './pages/marketplace/MarketplaceListingPage'
 import { MarketplaceFormPage } from './pages/marketplace/MarketplaceFormPage'
@@ -61,6 +64,9 @@ export default function App() {
           <Route path="pets/new" element={<PetFormPage />} />
           <Route path="pets/:id" element={<PetDetailPage />} />
           <Route path="pets/:id/edit" element={<PetFormPage />} />
+          <Route path="pets/:id/vaccinations" element={<PetVaccinationsPage />} />
+          <Route path="vaccinations/due" element={<DueVaccinationsPage />} />
+          <Route path="reminders" element={<RemindersPage />} />
           <Route path="marketplace/new" element={<MarketplaceFormPage />} />
           <Route path="marketplace/my" element={<MyMarketplacePage />} />
           <Route path="marketplace/:id/edit" element={<MarketplaceFormPage />} />
