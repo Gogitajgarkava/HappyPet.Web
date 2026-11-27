@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#fbf9f6" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121010" media="(prefers-color-scheme: dark)" />
     <meta
       name="description"
       content="HappyPet — ცხოველების პროფილები, ვაქცინაცია, შეხსენებები, ადოპცია და Marketplace."
@@ -11,10 +13,30 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <title>HappyPet</title>
+    <script>
+      // Applies the saved theme and language before first paint, so the page
+      // never flashes light before React mounts. Mirrors the defaults in
+      // src/theme/ThemeContext.tsx and src/i18n/index.ts.
+      (function () {
+        try {
+          var theme = localStorage.getItem('happypet.theme') || 'system'
+          var dark =
+            theme === 'dark' ||
+            (theme === 'system' &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) document.documentElement.classList.add('dark')
+
+          var lang = localStorage.getItem('happypet.lang')
+          if (lang === 'en' || lang === 'ka') document.documentElement.lang = lang
+        } catch (e) {
+          /* storage blocked — defaults apply */
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

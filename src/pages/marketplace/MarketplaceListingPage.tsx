@@ -1,6 +1,8 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { ImagePlus, MapPin, Pencil, Phone, ShieldAlert, Star, Trash2 } from 'lucide-react'
 import {
   addMarketplaceListingPhoto,
   completeMarketplaceListing,
@@ -11,33 +13,50 @@ import {
 } from '../../api/marketplace'
 import { getErrorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { Alert, Button, Card, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
-import { StatusBadge, formatDate, formatMoney } from '../../components/portal'
 import {
-  PetPhotoFrame,
-  formatAge,
-  genderLabels,
-  sizeLabels,
-  speciesLabels,
-} from '../../components/public'
-import type { MarketplaceListingPhotoResponse } from '../../types/api'
+  Alert,
+  Button,
+  ButtonLink,
+  ConfirmDialog,
+  DetailError,
+  Field,
+  InfoList,
+  InfoRow,
+  Input,
+  PageHeader,
+  SoftCard,
+  Spinner,
+  StatusBadge,
+  cn,
+  formatDate,
+  formatMoney,
+  useToast,
+} from '../../components/ui'
+import { PetPhotoFrame, formatAge, genderLabels, sizeLabels, speciesLabels } from '../../components/public'
+
+const emptyCompleteForm = {
+  buyerFullName: '',
+  buyerPersonalId: '',
+  buyerPhone: '',
+  buyerAddress: '',
+  notes: '',
+}
 
 export function MarketplaceListingPage() {
+  const { t } = useTranslation()
+  const toast = useToast()
   const { id } = useParams()
   const listingId = Number(id)
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
+
   const [activePhotoId, setActivePhotoId] = useState<number | null>(null)
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
   const [showComplete, setShowComplete] = useState(false)
-  const [completeForm, setCompleteForm] = useState({
-    buyerFullName: '',
-    buyerPersonalId: '',
-    buyerPhone: '',
-    buyerAddress: '',
-    notes: '',
-  })
+  const [completeForm, setCompleteForm] = useState(emptyCompleteForm)
+  const [completeError, setCompleteError] = useState<string | null>(null)
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false)
+  const [photoToDelete, setPhotoToDelete] = useState<number | null>(null)
 
   const listingQuery = useQuery({
     queryKey: ['marketplace', 'listing', listingId],
@@ -53,41 +72,47 @@ export function MarketplaceListingPage() {
     ])
   }
 
+  function onError(error: unknown) {
+    toast.error(getErrorMessage(error))
+  }
+
   const photoMutation = useMutation({
     mutationFn: (file: File) => addMarketplaceListingPhoto(listingId, file),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'ფოტო დაემატა.' })
+      toast.success(t('listing.photoAdded'))
       if (fileInput.current) fileInput.current.value = ''
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError,
   })
 
   const primaryPhotoMutation = useMutation({
     mutationFn: (photoId: number) => setPrimaryMarketplaceListingPhoto(listingId, photoId),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'მთავარი ფოტო განახლდა.' })
+      toast.success(t('listing.primaryUpdated'))
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError,
   })
 
   const deletePhotoMutation = useMutation({
     mutationFn: (photoId: number) => deleteMarketplaceListingPhoto(listingId, photoId),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'ფოტო წაიშალა.' })
+      toast.success(t('listing.photoDeleted'))
+      setPhotoToDelete(null)
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError,
   })
 
   const withdrawMutation = useMutation({
     mutationFn: () => withdrawMarketplaceListing(listingId),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'განცხადება გაუქმდა.' })
+      toast.success(t('listing.withdrawn'))
+      setConfirmWithdraw(false)
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError,
   })
 
   const completeMutation = useMutation({
@@ -100,38 +125,46 @@ export function MarketplaceListingPage() {
         notes: completeForm.notes.trim() || null,
       }),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'განცხადება დასრულებულია, გადაცემა შეიქმნა.' })
+      toast.success(t('complete.success'))
       setShowComplete(false)
+      setCompleteForm(emptyCompleteForm)
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError,
   })
 
-  function submitComplete(event: FormEvent) {
-    event.preventDefault()
-    if (!completeForm.buyerFullName.trim() || !/^\d{11}$/.test(completeForm.buyerPersonalId.trim())) {
-      setMessage({ tone: 'error', text: 'მყიდველის სახელი და 11-ნიშნა პირადი ნომერი სავალდებულოა.' })
+  function submitComplete() {
+    const name = completeForm.buyerFullName.trim()
+    const personalId = completeForm.buyerPersonalId.trim()
+    if (!name || !/^\d{11}$/.test(personalId)) {
+      setCompleteError(t('complete.invalid'))
       return
     }
     completeMutation.mutate()
   }
 
-  if (listingQuery.isLoading) return <Spinner label="განცხადება იტვირთება…" />
+  function patchComplete(change: Partial<typeof emptyCompleteForm>) {
+    setCompleteForm((current) => ({ ...current, ...change }))
+    if (completeError) setCompleteError(null)
+  }
+
+  if (listingQuery.isLoading) return <Spinner />
 
   if (listingQuery.isError || !listingQuery.data) {
     return (
-      <Alert title="განცხადება ვერ ჩაიტვირთა">
-        <p>{getErrorMessage(listingQuery.error)}</p>
-        <Link to="/marketplace" className="mt-3 inline-flex text-sm font-semibold text-brand-700">
-          ბაზარზე დაბრუნება
-        </Link>
-      </Alert>
+      <DetailError
+        title={t('detail.loadErrorListing')}
+        message={listingQuery.error ? getErrorMessage(listingQuery.error) : undefined}
+        backTo="/marketplace"
+        backLabel={t('detail.backToMarketplace')}
+      />
     )
   }
 
   const listing = listingQuery.data
   const isOwner = user?.id === listing.sellerId
-  const activePhoto: MarketplaceListingPhotoResponse | undefined =
+  const isSale = listing.listingType === 'Sale'
+  const activePhoto =
     listing.photos.find((photo) => photo.id === activePhotoId) ??
     listing.photos.find((photo) => photo.isPrimary) ??
     listing.photos[0]
@@ -140,106 +173,88 @@ export function MarketplaceListingPage() {
     <div>
       <PageHeader
         title={listing.petName}
-        description={`${speciesLabels[listing.species]}${listing.breed ? ` · ${listing.breed}` : ''} · ${formatAge(listing.birthDate)} · ${listing.city}`}
+        description={`${speciesLabels[listing.species]}${
+          listing.breed ? ` · ${listing.breed}` : ''
+        } · ${formatAge(listing.birthDate)} · ${listing.city}`}
         action={
-          <div className="flex flex-wrap gap-2">
-            <Link
-              to="/marketplace"
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
-            >
-              ბაზარი
-            </Link>
+          <>
+            <ButtonLink to="/marketplace" variant="secondary" className="rounded-pill">
+              {t('site.nav.marketplace')}
+            </ButtonLink>
             {isOwner && (
               <>
-                <Link
+                <ButtonLink
                   to={`/marketplace/${listing.id}/edit`}
-                  className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
+                  className="rounded-pill"
+                  icon={<Pencil />}
                 >
-                  რედაქტირება
-                </Link>
+                  {t('listing.edit')}
+                </ButtonLink>
                 {listing.status === 'Active' && (
-                  <Button variant="danger" loading={withdrawMutation.isPending} onClick={() => {
-                    if (window.confirm('განცხადება გაუქმდება. გავაგრძელოთ?')) {
-                      withdrawMutation.mutate()
-                    }
-                  }}>
-                    გაუქმება
+                  <Button
+                    variant="danger"
+                    className="rounded-pill"
+                    disabled={withdrawMutation.isPending}
+                    onClick={() => setConfirmWithdraw(true)}
+                  >
+                    {t('listing.withdraw')}
                   </Button>
                 )}
               </>
             )}
-          </div>
+          </>
         }
       />
 
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
-
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
-          <Card>
+          <SoftCard>
             <PetPhotoFrame
               src={activePhoto?.url}
               species={listing.species}
               alt={listing.petName}
-              className="aspect-[4/3] w-full rounded-xl"
-              iconClassName="text-8xl"
+              className="aspect-4/3 w-full rounded-soft"
+              iconClassName="[&>svg]:size-24"
             />
 
-            {isOwner && (
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <input
-                  ref={fileInput}
-                  type="file"
-                  accept="image/*"
-                  aria-label="განცხადების ფოტოს ატვირთვა"
-                  className="text-sm text-stone-600"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    if (file) photoMutation.mutate(file)
-                  }}
-                />
-                {photoMutation.isPending && <span className="text-xs text-stone-500">იტვირთება…</span>}
-              </div>
-            )}
-
             {listing.photos.length > 0 && (
-              <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4">
+              <div className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                 {listing.photos.map((photo) => (
-                  <div key={photo.id} className="space-y-1.5">
+                  <div key={photo.id} className="space-y-1">
                     <button
                       type="button"
+                      aria-label={listing.petName}
+                      aria-pressed={activePhoto?.id === photo.id}
                       onClick={() => setActivePhotoId(photo.id)}
-                      className={`block w-full overflow-hidden rounded-lg border-2 ${
-                        activePhoto?.id === photo.id ? 'border-brand-500' : 'border-transparent'
-                      }`}
+                      className={cn(
+                        'block w-full overflow-hidden rounded-control border-2 transition',
+                        activePhoto?.id === photo.id
+                          ? 'border-brand'
+                          : 'border-transparent opacity-70 hover:opacity-100',
+                      )}
                     >
                       <img src={photo.url} alt="" className="aspect-square w-full object-cover" />
                     </button>
+
                     {isOwner && (
-                      <div className="flex flex-wrap gap-1">
+                      <div className="flex flex-wrap items-center gap-2">
                         {!photo.isPrimary && (
                           <button
                             type="button"
-                            className="text-xs font-semibold text-brand-700 hover:underline"
+                            className="inline-flex items-center gap-1 text-2xs font-semibold text-brand hover:underline"
                             onClick={() => primaryPhotoMutation.mutate(photo.id)}
                           >
-                            მთავარი
+                            <Star aria-hidden className="size-3" />
+                            {t('listing.makePrimary')}
                           </button>
                         )}
                         <button
                           type="button"
-                          className="text-xs font-semibold text-red-600 hover:underline"
-                          onClick={() => {
-                            if (window.confirm('ფოტო წაიშლება. გავაგრძელოთ?')) {
-                              deletePhotoMutation.mutate(photo.id)
-                            }
-                          }}
+                          className="inline-flex items-center gap-1 text-2xs font-semibold text-danger hover:underline"
+                          onClick={() => setPhotoToDelete(photo.id)}
                         >
-                          წაშლა
+                          <Trash2 aria-hidden className="size-3" />
+                          {t('listing.deletePhoto')}
                         </button>
                       </div>
                     )}
@@ -247,158 +262,235 @@ export function MarketplaceListingPage() {
                 ))}
               </div>
             )}
-          </Card>
+
+            {isOwner && (
+              <div className="mt-4 border-t border-line pt-4">
+                <label
+                  htmlFor="listing-photo"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-pill border border-line-strong bg-surface px-3.5 py-2 text-sm font-medium text-fg shadow-e1 transition hover:bg-surface-2"
+                >
+                  <ImagePlus aria-hidden className="size-4" />
+                  {photoMutation.isPending ? t('listing.uploading') : t('listing.uploadPhoto')}
+                </label>
+                <input
+                  id="listing-photo"
+                  ref={fileInput}
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  disabled={photoMutation.isPending}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    if (file) photoMutation.mutate(file)
+                  }}
+                />
+              </div>
+            )}
+          </SoftCard>
 
           {listing.description && (
-            <Card>
-              <h2 className="text-lg font-bold text-stone-900">აღწერა</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-stone-700">
+            <SoftCard>
+              <h2 className="text-base font-semibold tracking-tight text-fg">
+                {t('detail.description')}
+              </h2>
+              <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-fg-muted">
                 {listing.description}
               </p>
-            </Card>
+            </SoftCard>
           )}
 
-          <Card>
-            <h2 className="text-lg font-bold text-stone-900">მონაცემები</h2>
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Info label="სახეობა" value={speciesLabels[listing.species]} />
-              <Info label="ჯიში" value={listing.breed || '—'} />
-              <Info label="სქესი" value={genderLabels[listing.gender]} />
-              <Info label="ასაკი" value={`${listing.ageWeeks} კვირის`} />
-              <Info label="ზომა" value={listing.size ? sizeLabels[listing.size] : '—'} />
-              <Info label="ფერი" value={listing.color || '—'} />
-              <Info label="სტერილიზაცია" value={listing.isSterilized ? 'კი' : 'არა'} />
-              <Info label="ვაქცინაცია" value={listing.isVaccinated ? 'კი' : 'არა'} />
-              <Info
-                label="მიკროჩიპი"
-                value={listing.microchipNumber ? <span className="font-mono">{listing.microchipNumber}</span> : '—'}
+          <SoftCard>
+            <h2 className="text-base font-semibold tracking-tight text-fg">
+              {t('detail.petDetails')}
+            </h2>
+            <InfoList className="mt-4">
+              <InfoRow label={t('detail.species')} value={speciesLabels[listing.species]} />
+              <InfoRow label={t('detail.breed')} value={listing.breed || t('common.none')} />
+              <InfoRow label={t('detail.gender')} value={genderLabels[listing.gender]} />
+              <InfoRow
+                label={t('detail.age')}
+                value={t('marketplace.ageWeeks', { count: listing.ageWeeks })}
               />
-              <Info label="გამოქვეყნდა" value={formatDate(listing.createdAt)} />
-              <Info label="ვადა" value={formatDate(listing.expiresAt)} />
-            </dl>
-          </Card>
+              <InfoRow
+                label={t('detail.size')}
+                value={listing.size ? sizeLabels[listing.size] : t('common.none')}
+              />
+              <InfoRow label={t('detail.color')} value={listing.color || t('common.none')} />
+              <InfoRow
+                label={t('detail.sterilized')}
+                value={listing.isSterilized ? t('common.yes') : t('common.no')}
+              />
+              <InfoRow
+                label={t('detail.vaccinated')}
+                value={listing.isVaccinated ? t('common.yes') : t('common.no')}
+              />
+              <InfoRow
+                label={t('detail.microchip')}
+                value={
+                  listing.microchipNumber ? (
+                    <span className="font-mono">{listing.microchipNumber}</span>
+                  ) : (
+                    t('common.none')
+                  )
+                }
+              />
+              <InfoRow label={t('listing.published')} value={formatDate(listing.createdAt)} />
+              <InfoRow label={t('detail.expiresAt')} value={formatDate(listing.expiresAt)} />
+            </InfoList>
+          </SoftCard>
         </div>
 
         <div className="space-y-6">
-          <Card>
+          <SoftCard>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-stone-600">სტატუსი</span>
+              <span className="text-2xs font-semibold uppercase tracking-wider text-fg-subtle">
+                {t('common.status')}
+              </span>
               <StatusBadge status={listing.status} />
             </div>
-            <p className="mt-4 text-3xl font-black text-brand-700">
-              {listing.listingType === 'Sale' ? formatMoney(listing.price, listing.currency) : 'უფასოდ'}
+
+            <p className="mt-4 text-3xl font-bold tracking-tight text-brand">
+              {isSale ? formatMoney(listing.price, listing.currency) : t('marketplace.free')}
             </p>
-            <p className="mt-1 text-xs text-stone-500">
-              {listing.listingType === 'Sale' ? 'გასაყიდი' : 'უსასყიდლოდ გადასაცემი'}
+            <p className="mt-0.5 text-xs text-fg-subtle">
+              {isSale ? t('listing.forSaleLabel') : t('listing.giveawayLabel')}
             </p>
 
-            <div className="mt-5 space-y-2 text-sm">
-              <p className="text-stone-600">📍 {listing.city}</p>
-              <a
-                href={`tel:${listing.contactPhone}`}
-                className="block rounded-xl bg-brand-600 px-4 py-2.5 text-center font-semibold text-white hover:bg-brand-700"
-              >
-                📞 {listing.contactPhone}
-              </a>
-            </div>
+            <p className="mt-5 inline-flex items-center gap-1.5 text-sm text-fg-muted">
+              <MapPin aria-hidden className="size-3.5 text-fg-subtle" />
+              {listing.city}
+            </p>
+
+            <a
+              href={`tel:${listing.contactPhone}`}
+              className="mt-2.5 flex items-center justify-center gap-2 rounded-pill bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-e1 transition hover:bg-brand-hover"
+            >
+              <Phone aria-hidden className="size-4" />
+              {listing.contactPhone}
+            </a>
 
             {isOwner && listing.status === 'Active' && (
               <Button
                 variant="secondary"
                 fullWidth
-                className="mt-4"
+                className="mt-4 rounded-pill"
                 onClick={() => setShowComplete((value) => !value)}
               >
-                {showComplete ? 'დასრულების ფორმის დახურვა' : 'გარიგების დასრულება'}
+                {showComplete ? t('complete.close') : t('complete.open')}
               </Button>
             )}
-          </Card>
+          </SoftCard>
 
           {isOwner && showComplete && listing.status === 'Active' && (
-            <Card>
-              <h2 className="text-lg font-bold text-stone-900">გარიგების დასრულება</h2>
-              <p className="mt-1 text-sm text-stone-600">
-                მყიდველის მონაცემები გამოიყენება მფლობელობის გადაცემის ჩანაწერის შესაქმნელად.
-              </p>
-              <form className="mt-4 space-y-3" onSubmit={submitComplete}>
-                <Field label="მყიდველის სახელი და გვარი *" htmlFor="buyer-name">
-                  <input
+            <SoftCard>
+              <h2 className="text-base font-semibold tracking-tight text-fg">
+                {t('complete.title')}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-fg-muted">{t('complete.hint')}</p>
+
+              <form
+                className="mt-4 space-y-3.5"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  submitComplete()
+                }}
+              >
+                <Field
+                  label={t('complete.buyerName')}
+                  htmlFor="buyer-name"
+                  required
+                  error={completeError ?? undefined}
+                >
+                  <Input
                     id="buyer-name"
-                    className={inputClass}
                     value={completeForm.buyerFullName}
-                    onChange={(event) =>
-                      setCompleteForm((current) => ({ ...current, buyerFullName: event.target.value }))
-                    }
+                    aria-invalid={completeError ? true : undefined}
+                    onChange={(event) => patchComplete({ buyerFullName: event.target.value })}
                   />
                 </Field>
-                <Field label="პირადი ნომერი (11 ციფრი) *" htmlFor="buyer-personal-id">
-                  <input
+                <Field label={t('complete.buyerPersonalId')} htmlFor="buyer-personal-id" required>
+                  <Input
                     id="buyer-personal-id"
-                    className={inputClass}
                     inputMode="numeric"
+                    maxLength={11}
                     value={completeForm.buyerPersonalId}
-                    onChange={(event) =>
-                      setCompleteForm((current) => ({ ...current, buyerPersonalId: event.target.value }))
-                    }
+                    aria-invalid={completeError ? true : undefined}
+                    onChange={(event) => patchComplete({ buyerPersonalId: event.target.value })}
                   />
                 </Field>
-                <Field label="ტელეფონი" htmlFor="buyer-phone">
-                  <input
+                <Field
+                  label={t('complete.buyerPhone')}
+                  htmlFor="buyer-phone"
+                  hint={t('common.optional')}
+                >
+                  <Input
                     id="buyer-phone"
-                    className={inputClass}
                     value={completeForm.buyerPhone}
-                    onChange={(event) =>
-                      setCompleteForm((current) => ({ ...current, buyerPhone: event.target.value }))
-                    }
+                    onChange={(event) => patchComplete({ buyerPhone: event.target.value })}
                   />
                 </Field>
-                <Field label="მისამართი" htmlFor="buyer-address">
-                  <input
+                <Field
+                  label={t('complete.buyerAddress')}
+                  htmlFor="buyer-address"
+                  hint={t('common.optional')}
+                >
+                  <Input
                     id="buyer-address"
-                    className={inputClass}
                     value={completeForm.buyerAddress}
-                    onChange={(event) =>
-                      setCompleteForm((current) => ({ ...current, buyerAddress: event.target.value }))
-                    }
+                    onChange={(event) => patchComplete({ buyerAddress: event.target.value })}
                   />
                 </Field>
-                <Field label="შენიშვნა" htmlFor="buyer-notes">
-                  <input
+                <Field label={t('complete.notes')} htmlFor="buyer-notes" hint={t('common.optional')}>
+                  <Input
                     id="buyer-notes"
-                    className={inputClass}
                     value={completeForm.notes}
-                    onChange={(event) =>
-                      setCompleteForm((current) => ({ ...current, notes: event.target.value }))
-                    }
+                    onChange={(event) => patchComplete({ notes: event.target.value })}
                   />
                 </Field>
-                <Button type="submit" fullWidth loading={completeMutation.isPending}>
-                  დასრულება და გადაცემის შექმნა
+                <Button
+                  type="submit"
+                  fullWidth
+                  className="rounded-pill"
+                  loading={completeMutation.isPending}
+                >
+                  {t('complete.submit')}
                 </Button>
               </form>
-            </Card>
+            </SoftCard>
           )}
 
           {!isOwner && (
-            <Card>
-              <h2 className="text-sm font-bold text-stone-900">უსაფრთხოების რჩევა</h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-stone-600">
-                შეხვდი გამყიდველს საჯარო ადგილას, შეამოწმე ცხოველის მდგომარეობა და მიკროჩიპი.
-                გადახდა განახორციელე მხოლოდ ცხოველის მიღების შემდეგ.
+            <Alert tone="warning" title={t('listing.safetyTitle')}>
+              <p className="flex gap-2">
+                <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span className="text-xs leading-relaxed">{t('listing.safetyText')}</span>
               </p>
-            </Card>
+            </Alert>
           )}
         </div>
       </div>
-    </div>
-  )
-}
 
-function Info({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</dt>
-      <dd className="mt-0.5 text-sm font-semibold text-stone-800">{value}</dd>
+      <ConfirmDialog
+        open={confirmWithdraw}
+        onClose={() => setConfirmWithdraw(false)}
+        onConfirm={() => withdrawMutation.mutate()}
+        title={t('listing.withdrawTitle')}
+        description={t('listing.withdrawConfirm', { name: listing.petName })}
+        confirmLabel={t('listing.withdraw')}
+        tone="danger"
+        loading={withdrawMutation.isPending}
+      />
+
+      <ConfirmDialog
+        open={photoToDelete !== null}
+        onClose={() => setPhotoToDelete(null)}
+        onConfirm={() => photoToDelete !== null && deletePhotoMutation.mutate(photoToDelete)}
+        title={t('listing.deletePhotoTitle')}
+        description={t('listing.deletePhotoConfirm')}
+        confirmLabel={t('listing.deletePhoto')}
+        tone="danger"
+        loading={deletePhotoMutation.isPending}
+      />
     </div>
   )
 }

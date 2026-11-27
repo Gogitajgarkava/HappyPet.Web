@@ -1,105 +1,176 @@
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import {
+  AlertTriangle,
+  BellRing,
+  CheckCircle2,
+  Play,
+  RotateCcw,
+  SkipForward,
+  Users,
+} from 'lucide-react'
 import { runReminders } from '../../api/admin'
 import { getErrorMessage } from '../../api/client'
-import { Alert, Button, Card, PageHeader } from '../../components/ui'
-import { StatCard, formatDateTime } from '../../components/portal'
+import {
+  Alert,
+  Button,
+  Card,
+  CardHeader,
+  ConfirmDialog,
+  PageHeader,
+  StatCard,
+  formatDateTime,
+  useToast,
+} from '../../components/ui'
 import type { ReminderRunResponse } from '../../types/api'
 
+const HISTORY_LIMIT = 8
+
 export function AdminRemindersPage() {
+  const { t } = useTranslation()
+  const toast = useToast()
+
   const [result, setResult] = useState<ReminderRunResponse | null>(null)
   const [history, setHistory] = useState<ReminderRunResponse[]>([])
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const mutation = useMutation({
     mutationFn: runReminders,
     onSuccess: (data) => {
       setResult(data)
-      setHistory((items) => [data, ...items].slice(0, 8))
-      setMessage({
-        tone: 'success',
-        text: 'შეხსენებების გაშვება დასრულდა. შედეგი ქვემოთაა.',
-      })
+      setHistory((runs) => [data, ...runs].slice(0, HISTORY_LIMIT))
+      setConfirmOpen(false)
+      toast.success(
+        t('admin.reminders.runSuccess', { processed: data.candidates, sent: data.sent }),
+      )
     },
     onError: (error) => {
-      setMessage({ tone: 'error', text: getErrorMessage(error) })
+      setConfirmOpen(false)
+      toast.error(t('admin.reminders.runError'), getErrorMessage(error))
     },
   })
 
   return (
     <div>
       <PageHeader
-        title="ვაქცინაციის შეხსენებები"
-        description="ელფოსტით გასაგზავნი ვაქცინაციის შეხსენებების ხელით გაშვება."
+        title={t('admin.reminders.title')}
+        description={t('admin.reminders.description')}
+        action={
+          <Button
+            icon={<Play />}
+            loading={mutation.isPending}
+            onClick={() => setConfirmOpen(true)}
+          >
+            {mutation.isPending ? t('admin.reminders.running') : t('admin.reminders.runNow')}
+          </Button>
+        }
       />
 
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
-
-      <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <h2 className="text-lg font-bold text-stone-900">შეხსენებების ჯობი</h2>
-          <p className="mt-2 text-sm text-stone-600">
-            ჯობი ამოწმებს ვაქცინაციის ვადებს, ქმნის დაგეგმილ შეხსენებებს და ცდილობს მათ
-            გაგზავნას. დუბლირების თავიდან ასაცილებლად უკვე გაგზავნილი ან გამოტოვებული
-            შეხსენებები ხელახლა არ იგზავნება.
-          </p>
-          <div className="mt-4 rounded-xl bg-stone-50 p-4 text-sm text-stone-600">
-            <p className="font-semibold text-stone-800">ავტომატური გაშვება</p>
-            <p className="mt-1">
-              ფონური სერვისი ირთვება კონფიგურაციით{' '}
-              <code className="rounded bg-white px-1.5 py-0.5 text-xs">Reminders:Enabled</code>.
-              თუ ის გამორთულია, ადმინს შეუძლია ხელით გაუშვას ჯობი ამ გვერდიდან.
+      <div className="grid gap-3 lg:grid-cols-3">
+        <div className="space-y-3 lg:col-span-2">
+          <Card>
+            <CardHeader title={t('admin.reminders.jobTitle')} />
+            <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+              {t('admin.reminders.jobDescription')}
             </p>
-          </div>
-          <Button className="mt-4" loading={mutation.isPending} onClick={() => mutation.mutate()}>
-            შეხსენებების გაშვება
-          </Button>
+            <Alert tone="info" title={t('admin.reminders.autoRunTitle')} className="mt-4">
+              {t('admin.reminders.autoRunHint')}
+            </Alert>
+          </Card>
 
           {result && (
-            <div className="mt-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-                ბოლო გაშვება · {formatDateTime(result.runAt)}
-              </p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                <StatCard label="კანდიდატი" value={result.candidates} tone="stone" />
-                <StatCard label="გაგზავნილი" value={result.sent} />
-                <StatCard label="ვერ გაიგზავნა" value={result.failed} tone="red" />
-                <StatCard label="გამოტოვებული" value={result.skipped} tone="amber" />
-                <StatCard label="განმეორებითი" value={result.retried} tone="sky" />
+            <Card>
+              <CardHeader
+                title={t('admin.reminders.lastRun', { date: formatDateTime(result.runAt) })}
+              />
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <StatCard
+                  label={t('admin.reminders.candidates')}
+                  value={result.candidates}
+                  icon={<Users />}
+                />
+                <StatCard
+                  label={t('admin.reminders.stats.sent')}
+                  value={result.sent}
+                  icon={<CheckCircle2 />}
+                  tone={result.sent > 0 ? 'success' : 'neutral'}
+                />
+                <StatCard
+                  label={t('admin.reminders.stats.failed')}
+                  value={result.failed}
+                  icon={<AlertTriangle />}
+                  tone={result.failed > 0 ? 'danger' : 'neutral'}
+                />
+                <StatCard
+                  label={t('admin.reminders.stats.skipped')}
+                  value={result.skipped}
+                  icon={<SkipForward />}
+                  tone={result.skipped > 0 ? 'warning' : 'neutral'}
+                />
+                <StatCard
+                  label={t('admin.reminders.retried')}
+                  value={result.retried}
+                  icon={<RotateCcw />}
+                  tone={result.retried > 0 ? 'info' : 'neutral'}
+                />
               </div>
-            </div>
+            </Card>
           )}
-        </Card>
+        </div>
 
         <Card>
-          <h2 className="text-lg font-bold text-stone-900">გაშვებების ისტორია</h2>
-          <p className="mt-1 text-xs text-stone-500">ამ სესიაში შესრულებული გაშვებები.</p>
+          <CardHeader
+            title={t('admin.reminders.historyTitle')}
+            description={t('admin.reminders.historyHint')}
+          />
           <div className="mt-3 space-y-2">
-            {history.length === 0 && (
-              <p className="rounded-xl bg-stone-50 px-3 py-6 text-center text-sm text-stone-500">
-                ჯერ არაფერი გაშვებულა.
-              </p>
-            )}
-            {history.map((run) => (
-              <div key={run.runAt} className="rounded-xl bg-stone-50 px-3 py-2.5 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-stone-800">{formatDateTime(run.runAt)}</span>
-                  <span className="text-stone-500">{run.candidates} კანდიდატი</span>
-                </div>
-                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-stone-600">
-                  <span>გაგზავნა: {run.sent}</span>
-                  <span>შეცდომა: {run.failed}</span>
-                  <span>გამოტოვება: {run.skipped}</span>
-                </div>
+            {history.length === 0 ? (
+              <div className="rounded-control border border-dashed border-line-strong px-3 py-8 text-center">
+                <BellRing aria-hidden className="mx-auto size-5 text-fg-subtle" />
+                <p className="mt-2 text-sm text-fg-subtle">
+                  {t('admin.reminders.historyEmpty')}
+                </p>
               </div>
-            ))}
+            ) : (
+              history.map((run) => (
+                <div key={run.runAt} className="rounded-control bg-surface-2 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tabular-nums text-fg">
+                      {formatDateTime(run.runAt)}
+                    </span>
+                    <span className="text-2xs tabular-nums text-fg-subtle">
+                      {run.candidates} {t('admin.reminders.candidates').toLowerCase()}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-2xs">
+                    <span className="text-success">
+                      {t('admin.reminders.stats.sent')}: {run.sent}
+                    </span>
+                    <span className={run.failed > 0 ? 'text-danger' : 'text-fg-subtle'}>
+                      {t('admin.reminders.stats.failed')}: {run.failed}
+                    </span>
+                    <span className={run.skipped > 0 ? 'text-warning' : 'text-fg-subtle'}>
+                      {t('admin.reminders.stats.skipped')}: {run.skipped}
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={() => mutation.mutate()}
+        title={t('admin.reminders.runNow')}
+        description={t('admin.reminders.runConfirm')}
+        confirmLabel={t('admin.reminders.runNow')}
+        loading={mutation.isPending}
+      />
     </div>
   )
 }
+

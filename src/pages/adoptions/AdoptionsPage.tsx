@@ -1,10 +1,21 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { BadgeCheck, Heart, Home, MapPin } from 'lucide-react'
 import { getAdoptionListings, type PublicAdoptionFilters } from '../../api/shelter'
-import { getErrorMessage } from '../../api/client'
-import { Alert, Button, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
-import { EmptyState, Pagination, formatMoney } from '../../components/portal'
+import {
+  BrowseFilters,
+  BrowseResults,
+  ButtonLink,
+  EmptyState,
+  Field,
+  Input,
+  PageHeader,
+  Pill,
+  Select,
+  formatMoney,
+} from '../../components/ui'
 import {
   PetPhotoFrame,
   formatAgeMonths,
@@ -13,58 +24,7 @@ import {
 } from '../../components/public'
 import type { AdoptionListingResponse, PetSpecies } from '../../types/api'
 
-function AdoptionCard({ listing }: { listing: AdoptionListingResponse }) {
-  const primaryPhoto = listing.photos.find((photo) => photo.isPrimary) ?? listing.photos[0]
-
-  return (
-    <Link
-      to={`/adoptions/${listing.id}`}
-      className="group overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-    >
-      <div className="relative">
-        <PetPhotoFrame
-          src={primaryPhoto?.url}
-          species={listing.species}
-          alt={listing.petName}
-          className="h-44 w-full"
-        />
-        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          {listing.isUrgent && (
-            <span className="rounded-full bg-amber-500 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
-              სასწრაფო
-            </span>
-          )}
-          {listing.shelter.isVerified && (
-            <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-brand-800 shadow-sm">
-              ✓ ვერიფიცირებული
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-stone-900 group-hover:text-brand-700">
-              {listing.petName}
-            </h2>
-            <p className="text-sm text-stone-500">
-              {speciesLabels[listing.species]}
-              {listing.breed ? ` · ${listing.breed}` : ''} · {genderLabels[listing.gender]}
-            </p>
-          </div>
-          <span className="whitespace-nowrap rounded-lg bg-stone-100 px-2.5 py-1 text-xs font-semibold text-stone-600">
-            {formatAgeMonths(listing.ageMonths)}
-          </span>
-        </div>
-        <p className="mt-3 text-sm text-stone-600">🏠 {listing.shelter.organizationName}</p>
-        <div className="mt-1 flex items-center justify-between text-xs text-stone-500">
-          <span>📍 {listing.city}</span>
-          <span>{listing.adoptionFee ? formatMoney(listing.adoptionFee, listing.currency) : 'უფასოდ'}</span>
-        </div>
-      </div>
-    </Link>
-  )
-}
+const PAGE_SIZE = 12
 
 const emptyFilters: PublicAdoptionFilters = {
   species: '',
@@ -73,123 +33,156 @@ const emptyFilters: PublicAdoptionFilters = {
   shelterId: null,
 }
 
+function AdoptionCard({ listing }: { listing: AdoptionListingResponse }) {
+  const { t } = useTranslation()
+  const primaryPhoto = listing.photos.find((photo) => photo.isPrimary) ?? listing.photos[0]
+
+  return (
+    <Link
+      to={`/adoptions/${listing.id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-soft border border-line bg-surface shadow-e1 transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-e2"
+    >
+      <div className="relative">
+        <PetPhotoFrame
+          src={primaryPhoto?.url}
+          species={listing.species}
+          alt={listing.petName}
+          className="h-44 w-full"
+        />
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {listing.isUrgent && (
+            <Pill tone="accent" className="shadow-e1">
+              {t('adoptions.urgent')}
+            </Pill>
+          )}
+          {listing.shelter.isVerified && (
+            <Pill tone="brand" icon={<BadgeCheck />} className="shadow-e1">
+              {t('adoptions.verified')}
+            </Pill>
+          )}
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="truncate text-base font-semibold tracking-tight text-fg transition group-hover:text-brand">
+              {listing.petName}
+            </h2>
+            <p className="mt-0.5 truncate text-sm text-fg-muted">
+              {speciesLabels[listing.species]}
+              {listing.breed ? ` · ${listing.breed}` : ''} · {genderLabels[listing.gender]}
+            </p>
+          </div>
+          <span className="shrink-0 whitespace-nowrap rounded-pill bg-surface-2 px-2.5 py-1 text-2xs font-semibold text-fg-muted">
+            {formatAgeMonths(listing.ageMonths)}
+          </span>
+        </div>
+
+        <p className="mt-3 inline-flex min-w-0 items-center gap-1.5 text-sm text-fg-muted">
+          <Home aria-hidden className="size-3.5 shrink-0 text-fg-subtle" />
+          <span className="truncate">{listing.shelter.organizationName}</span>
+        </p>
+
+        <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-fg-subtle">
+            <MapPin aria-hidden className="size-3.5 shrink-0" />
+            <span className="truncate">{listing.city}</span>
+          </span>
+          <span className="shrink-0 text-xs font-semibold text-brand">
+            {listing.adoptionFee
+              ? formatMoney(listing.adoptionFee, listing.currency)
+              : t('adoptions.free')}
+          </span>
+        </div>
+      </div>
+    </Link>
+  )
+}
+
 export function AdoptionsPage() {
+  const { t } = useTranslation()
   const [draft, setDraft] = useState<PublicAdoptionFilters>(emptyFilters)
   const [filters, setFilters] = useState<PublicAdoptionFilters>(emptyFilters)
   const [page, setPage] = useState(1)
 
   const listings = useQuery({
     queryKey: ['adoptions', 'listings', filters, page],
-    queryFn: () => getAdoptionListings({ ...filters, page, pageSize: 12 }),
+    queryFn: () => getAdoptionListings({ ...filters, page, pageSize: PAGE_SIZE }),
   })
 
-  function apply(event: FormEvent) {
-    event.preventDefault()
-    setFilters(draft)
-    setPage(1)
-  }
-
-  function reset() {
-    setDraft(emptyFilters)
-    setFilters(emptyFilters)
-    setPage(1)
+  function patch(change: Partial<PublicAdoptionFilters>) {
+    setDraft((current) => ({ ...current, ...change }))
   }
 
   return (
     <div>
       <PageHeader
-        title="ადოპცია"
-        description="იპოვე ახალი მეგობარი ვერიფიცირებული თავშესაფრებიდან."
+        title={t('adoptions.title')}
+        description={t('adoptions.description')}
         action={
-          <Link
-            to="/shelters"
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
-          >
-            თავშესაფრები
-          </Link>
+          <ButtonLink to="/shelters" variant="secondary" className="rounded-pill">
+            {t('site.nav.shelters')}
+          </ButtonLink>
         }
       />
 
-      <form
-        className="mb-5 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm"
-        onSubmit={apply}
+      <BrowseFilters
+        onSubmit={() => {
+          setFilters(draft)
+          setPage(1)
+        }}
+        onReset={() => {
+          setDraft(emptyFilters)
+          setFilters(emptyFilters)
+          setPage(1)
+        }}
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="lg:col-span-2">
-            <Field label="ძებნა" htmlFor="adoption-search">
-              <input
-                id="adoption-search"
-                className={inputClass}
-                value={draft.search ?? ''}
-                onChange={(event) => setDraft((current) => ({ ...current, search: event.target.value }))}
-                placeholder="სახელი, ჯიში…"
-              />
-            </Field>
-          </div>
-          <Field label="სახეობა" htmlFor="adoption-species">
-            <select
-              id="adoption-species"
-              className={inputClass}
-              value={draft.species ?? ''}
-              onChange={(event) =>
-                setDraft((current) => ({ ...current, species: event.target.value as PetSpecies | '' }))
-              }
-            >
-              <option value="">ყველა</option>
-              <option value="Dog">ძაღლი</option>
-              <option value="Cat">კატა</option>
-              <option value="Other">სხვა</option>
-            </select>
-          </Field>
-          <Field label="ქალაქი" htmlFor="adoption-city">
-            <input
-              id="adoption-city"
-              className={inputClass}
-              value={draft.city ?? ''}
-              onChange={(event) => setDraft((current) => ({ ...current, city: event.target.value }))}
-            />
-          </Field>
-        </div>
-        <div className="mt-3 flex gap-2">
-          <Button type="submit">ძებნა</Button>
-          <Button type="button" variant="ghost" onClick={reset}>
-            გასუფთავება
-          </Button>
-        </div>
-      </form>
-
-      {listings.isLoading && <Spinner label="ადოპციის განცხადებები იტვირთება…" />}
-
-      {listings.isError && (
-        <Alert title="განცხადებები ვერ ჩაიტვირთა">
-          <p>{getErrorMessage(listings.error)}</p>
-          <Button variant="secondary" className="mt-3" onClick={() => void listings.refetch()}>
-            ხელახლა ცდა
-          </Button>
-        </Alert>
-      )}
-
-      {listings.data && listings.data.items.length === 0 && (
-        <EmptyState title="ადოპციის განცხადებები ვერ მოიძებნა">
-          შეცვალე ფილტრები ან სცადე მოგვიანებით.
-        </EmptyState>
-      )}
-
-      {listings.data && listings.data.items.length > 0 && (
-        <>
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {listings.data.items.map((listing) => (
-              <AdoptionCard key={listing.id} listing={listing} />
-            ))}
-          </div>
-          <Pagination
-            page={listings.data.page}
-            totalPages={listings.data.totalPages}
-            totalCount={listings.data.totalCount}
-            onPageChange={setPage}
+        <Field label={t('common.search')} htmlFor="adoption-search" className="sm:col-span-2">
+          <Input
+            id="adoption-search"
+            value={draft.search ?? ''}
+            placeholder={t('browse.filters.searchPetPlaceholder')}
+            onChange={(event) => patch({ search: event.target.value })}
           />
-        </>
-      )}
+        </Field>
+
+        <Field label={t('browse.filters.species')} htmlFor="adoption-species">
+          <Select
+            id="adoption-species"
+            value={draft.species ?? ''}
+            onChange={(event) => patch({ species: event.target.value as PetSpecies | '' })}
+          >
+            <option value="">{t('browse.filters.allSpecies')}</option>
+            <option value="Dog">{t('pet.species.Dog')}</option>
+            <option value="Cat">{t('pet.species.Cat')}</option>
+            <option value="Other">{t('pet.species.Other')}</option>
+          </Select>
+        </Field>
+
+        <Field label={t('common.city')} htmlFor="adoption-city">
+          <Input
+            id="adoption-city"
+            value={draft.city ?? ''}
+            onChange={(event) => patch({ city: event.target.value })}
+          />
+        </Field>
+      </BrowseFilters>
+
+      <BrowseResults
+        query={listings}
+        errorTitle={t('adoptions.loadError')}
+        onPageChange={setPage}
+        itemKey={(listing) => listing.id}
+        renderItem={(listing) => <AdoptionCard listing={listing} />}
+        empty={
+          <EmptyState
+            icon={<Heart />}
+            title={t('adoptions.empty')}
+            description={t('adoptions.emptyHint')}
+          />
+        }
+      />
     </div>
   )
 }

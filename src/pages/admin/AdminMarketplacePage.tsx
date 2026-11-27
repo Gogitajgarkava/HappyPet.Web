@@ -1,347 +1,356 @@
-import { Fragment, useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { Ban, CircleCheck, RefreshCw, ShoppingBag } from 'lucide-react'
 import {
   blockMarketplaceListing,
   getAdminMarketplaceListings,
   unblockMarketplaceListing,
 } from '../../api/admin'
 import { getErrorMessage } from '../../api/client'
-import { Alert, Button, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
 import {
+  Button,
+  CellStack,
+  ConfirmDialog,
+  DataTable,
   EmptyState,
+  ErrorState,
+  Field,
   FilterBar,
+  Modal,
+  PageHeader,
   Pagination,
+  SearchInput,
+  Select,
   StatusBadge,
-  TableWrapper,
-  Td,
-  Th,
+  Textarea,
   formatDate,
   formatMoney,
-} from '../../components/portal'
-import type { ListingStatus } from '../../types/api'
+  useToast,
+  type Column,
+} from '../../components/ui'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import type { ListingStatus, MarketplaceListingResponse } from '../../types/api'
 
-const statusOptions: Array<{ value: ListingStatus; label: string }> = [
-  { value: 'Active', label: 'აქტიური' },
-  { value: 'Blocked', label: 'დაბლოკილი' },
-  { value: 'Completed', label: 'დასრულებული' },
-  { value: 'Expired', label: 'ვადაგასული' },
-  { value: 'Withdrawn', label: 'გაუქმებული' },
-]
+const STATUSES: ListingStatus[] = ['Active', 'Blocked', 'Completed', 'Expired', 'Withdrawn']
+const PAGE_SIZE = 15
 
 export function AdminMarketplacePage() {
+  const { t } = useTranslation()
+  const toast = useToast()
   const queryClient = useQueryClient()
+
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState<ListingStatus | ''>('')
-  const [applied, setApplied] = useState({ search: '', status: '' as ListingStatus | '' })
   const [page, setPage] = useState(1)
-  const [actionId, setActionId] = useState<number | null>(null)
+  const [blockTarget, setBlockTarget] = useState<MarketplaceListingResponse | null>(null)
+  const [unblockTarget, setUnblockTarget] = useState<MarketplaceListingResponse | null>(null)
   const [reason, setReason] = useState('')
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [reasonError, setReasonError] = useState<string | null>(null)
+
+  const debouncedSearch = useDebouncedValue(search.trim(), 350)
 
   const query = useQuery({
-    queryKey: ['admin', 'marketplace', applied, page],
+    queryKey: ['admin', 'marketplace', { search: debouncedSearch, status, page }],
     queryFn: () =>
       getAdminMarketplaceListings({
-        search: applied.search,
-        status: applied.status,
+        search: debouncedSearch,
+        status,
         page,
-        pageSize: 15,
+        pageSize: PAGE_SIZE,
       }),
   })
 
-  async function refresh() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['admin', 'marketplace'] }),
-      queryClient.invalidateQueries({ queryKey: ['admin', 'dashboard', 'shelters'] }),
-    ])
+  async function invalidate() {
+    await queryClient.invalidateQueries({ queryKey: ['admin', 'marketplace'] })
   }
 
   const blockMutation = useMutation({
     mutationFn: ({ id, reason: blockReason }: { id: number; reason: string }) =>
       blockMarketplaceListing(id, blockReason),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'განცხადება დაიბლოკა.' })
-      setActionId(null)
-      setReason('')
-      await refresh()
+      toast.success(t('admin.marketplace.blockSuccess'))
+      closeBlockDialog()
+      await invalidate()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => toast.error(getErrorMessage(error)),
   })
 
   const unblockMutation = useMutation({
     mutationFn: unblockMarketplaceListing,
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'განცხადება განიბლოკა.' })
-      setActionId(null)
-      await refresh()
+      toast.success(t('admin.marketplace.unblockSuccess'))
+      setUnblockTarget(null)
+      await invalidate()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => toast.error(getErrorMessage(error)),
   })
 
-  function applyFilters(event: FormEvent) {
-    event.preventDefault()
-    setPage(1)
-    setApplied({ search: search.trim(), status })
+  function closeBlockDialog() {
+    setBlockTarget(null)
+    setReason('')
+    setReasonError(null)
   }
 
-  function resetFilters() {
-    setSearch('')
-    setStatus('')
-    setPage(1)
-    setApplied({ search: '', status: '' })
-  }
-
-  function submitBlock(event: FormEvent) {
-    event.preventDefault()
-    if (!actionId) return
-    if (!reason.trim()) {
-      setMessage({ tone: 'error', text: 'დაბლოკვის მიზეზი სავალდებულოა.' })
+  function submitBlock() {
+    if (!blockTarget) return
+    const trimmed = reason.trim()
+    if (!trimmed) {
+      setReasonError(t('admin.marketplace.blockReasonRequired'))
       return
     }
-    blockMutation.mutate({ id: actionId, reason: reason.trim() })
+    blockMutation.mutate({ id: blockTarget.id, reason: trimmed })
   }
+
+  function onFilterChange<T>(setter: (value: T) => void) {
+    return (value: T) => {
+      setPage(1)
+      setter(value)
+    }
+  }
+
+  const columns: Array<Column<MarketplaceListingResponse>> = [
+    {
+      key: 'petName',
+      header: t('admin.marketplace.pet'),
+      sortValue: (listing) => listing.petName,
+      cell: (listing) => (
+        <CellStack
+          primary={listing.petName}
+          secondary={
+            <>
+              {t('common.id')} {listing.id}
+              {listing.breed && (
+                <>
+                  <span aria-hidden className="mx-1.5 opacity-50">
+                    ·
+                  </span>
+                  {listing.breed}
+                </>
+              )}
+            </>
+          }
+        />
+      ),
+    },
+    {
+      key: 'type',
+      header: t('admin.marketplace.type'),
+      sortValue: (listing) => listing.listingType,
+      hideBelow: 'sm',
+      cell: (listing) => (
+        <span className="text-fg">{t(`listingType.${listing.listingType}`)}</span>
+      ),
+    },
+    {
+      key: 'price',
+      header: t('admin.marketplace.price'),
+      sortValue: (listing) => listing.price ?? null,
+      align: 'end',
+      hideBelow: 'md',
+      cell: (listing) => (
+        <span className="tabular-nums text-fg">
+          {listing.listingType === 'Giveaway'
+            ? '—'
+            : formatMoney(listing.price, listing.currency)}
+        </span>
+      ),
+    },
+    {
+      key: 'city',
+      header: t('common.city'),
+      sortValue: (listing) => listing.city,
+      hideBelow: 'lg',
+      cell: (listing) => (
+        <CellStack primary={listing.city} secondary={listing.contactPhone} />
+      ),
+    },
+    {
+      key: 'status',
+      header: t('common.status'),
+      sortValue: (listing) => listing.status,
+      cell: (listing) => (
+        <div className="space-y-1">
+          <StatusBadge status={listing.status} />
+          {listing.blockReason && (
+            <p className="max-w-48 truncate text-2xs text-danger" title={listing.blockReason}>
+              {listing.blockReason}
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'createdAt',
+      header: t('common.createdAt'),
+      sortValue: (listing) => listing.createdAt,
+      hideBelow: 'xl',
+      align: 'end',
+      cell: (listing) => <span className="tabular-nums">{formatDate(listing.createdAt)}</span>,
+    },
+  ]
 
   return (
     <div>
       <PageHeader
-        title="მარკეტპლეისი"
-        description="ყველა სტატუსის განცხადება, მოდერაცია და დაბლოკვის ისტორია."
+        title={t('admin.marketplace.title')}
+        description={t('admin.marketplace.description')}
         action={
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            განახლება
+          <Button
+            variant="secondary"
+            icon={<RefreshCw />}
+            loading={query.isRefetching}
+            onClick={() => void query.refetch()}
+          >
+            {t('common.refresh')}
           </Button>
         }
       />
 
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
-
       <FilterBar>
-        <form className="flex flex-1 flex-wrap items-end gap-3" onSubmit={applyFilters}>
-          <div className="min-w-56 flex-1">
-            <Field label="ძებნა" htmlFor="listing-search">
-              <input
-                id="listing-search"
-                className={inputClass}
-                placeholder="ცხოველის სახელი, ჯიში, ქალაქი, ტელეფონი"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </Field>
-          </div>
-          <div className="w-44">
-            <Field label="სტატუსი" htmlFor="listing-status">
-              <select
-                id="listing-status"
-                className={inputClass}
-                value={status}
-                onChange={(event) => setStatus(event.target.value as ListingStatus | '')}
-              >
-                <option value="">ყველა</option>
-                {statusOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <Button type="submit">ძებნა</Button>
-          <Button type="button" variant="ghost" onClick={resetFilters}>
-            გასუფთავება
-          </Button>
-        </form>
+        <Field label={t('common.search')} htmlFor="listing-search" className="min-w-56 flex-1">
+          <SearchInput
+            id="listing-search"
+            value={search}
+            onValueChange={onFilterChange(setSearch)}
+            placeholder={t('admin.marketplace.searchPlaceholder')}
+            clearLabel={t('common.clear')}
+          />
+        </Field>
+        <Field
+          label={t('admin.marketplace.statusFilter')}
+          htmlFor="listing-status"
+          className="w-full sm:w-48"
+        >
+          <Select
+            id="listing-status"
+            value={status}
+            onChange={(event) =>
+              onFilterChange(setStatus)(event.target.value as ListingStatus | '')
+            }
+          >
+            <option value="">{t('admin.marketplace.allStatuses')}</option>
+            {STATUSES.map((value) => (
+              <option key={value} value={value}>
+                {t(`status.${value}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
       </FilterBar>
 
-      {query.isLoading && <Spinner label="განცხადებები იტვირთება…" />}
-
-      {query.isError && (
-        <Alert title="განცხადებები ვერ ჩაიტვირთა">
-          <p>{getErrorMessage(query.error)}</p>
-          <Button variant="secondary" className="mt-3" onClick={() => void query.refetch()}>
-            ხელახლა ცდა
-          </Button>
-        </Alert>
-      )}
-
-      {query.data && query.data.items.length === 0 && (
-        <EmptyState title="განცხადებები ვერ მოიძებნა">
-          შეცვალე ძებნის ან სტატუსის ფილტრი.
-        </EmptyState>
-      )}
-
-      {query.data && query.data.items.length > 0 && (
+      {query.isError ? (
+        <ErrorState
+          title={t('admin.marketplace.loadError')}
+          message={getErrorMessage(query.error)}
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      ) : (
         <>
-          <TableWrapper>
-            <thead>
-              <tr>
-                <Th>ცხოველი</Th>
-                <Th>ტიპი / ფასი</Th>
-                <Th>გამყიდველი</Th>
-                <Th>სტატუსი</Th>
-                <Th>თარიღები</Th>
-                <Th className="text-right">მოქმედება</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {query.data.items.map((listing) => {
-                const primary = listing.photos.find((photo) => photo.isPrimary) ?? listing.photos[0]
-                return (
-                  <Fragment key={listing.id}>
-                    <tr className="hover:bg-stone-50/70">
-                      <Td>
-                        <div className="flex items-center gap-3">
-                          <div className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-stone-100 text-xl">
-                            {primary ? (
-                              <img
-                                src={primary.url}
-                                alt={listing.petName}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <span aria-hidden>🐾</span>
-                            )}
-                          </div>
-                          <div>
-                            <div className="font-semibold text-stone-900">{listing.petName}</div>
-                            <div className="text-xs text-stone-500">
-                              {listing.species}
-                              {listing.breed ? ` · ${listing.breed}` : ''}
-                            </div>
-                            <div className="text-xs text-stone-500">{listing.city}</div>
-                          </div>
-                        </div>
-                      </Td>
-                      <Td>
-                        <div className="font-medium">
-                          {listing.listingType === 'Sale' ? 'გაყიდვა' : 'ჩუქება'}
-                        </div>
-                        <div className="text-xs text-stone-500">
-                          {formatMoney(listing.price, listing.currency)}
-                        </div>
-                      </Td>
-                      <Td>
-                        <div>ID {listing.sellerId}</div>
-                        <div className="text-xs text-stone-500">{listing.contactPhone}</div>
-                      </Td>
-                      <Td>
-                        <StatusBadge status={listing.status} />
-                        {listing.blockReason && (
-                          <div className="mt-1 max-w-48 text-xs text-red-700">{listing.blockReason}</div>
-                        )}
-                      </Td>
-                      <Td>
-                        <div className="text-xs">შექმნა: {formatDate(listing.createdAt)}</div>
-                        <div className="text-xs text-stone-500">
-                          ვადა: {formatDate(listing.expiresAt)}
-                        </div>
-                        {listing.blockedAt && (
-                          <div className="text-xs text-red-600">
-                            დაბლოკვა: {formatDate(listing.blockedAt)}
-                          </div>
-                        )}
-                      </Td>
-                      <Td className="text-right">
-                        {listing.status === 'Active' && (
-                          <Button
-                            variant="danger"
-                            className="px-3 py-1.5 text-xs"
-                            onClick={() => {
-                              setActionId(listing.id)
-                              setReason('')
-                            }}
-                          >
-                            დაბლოკვა
-                          </Button>
-                        )}
-                        {listing.status === 'Blocked' && (
-                          <Button
-                            variant="secondary"
-                            className="px-3 py-1.5 text-xs"
-                            loading={unblockMutation.isPending}
-                            onClick={() => unblockMutation.mutate(listing.id)}
-                          >
-                            განბლოკვა
-                          </Button>
-                        )}
-                      </Td>
-                    </tr>
-                    {actionId === listing.id && (
-                      <tr>
-                        <td colSpan={6} className="border-b border-stone-200 bg-red-50/50 px-4 py-4">
-                          <form className="flex flex-wrap items-end gap-3" onSubmit={submitBlock}>
-                            <div className="min-w-64 flex-1">
-                              <Field label="დაბლოკვის მიზეზი" htmlFor={`block-reason-${listing.id}`}>
-                                <input
-                                  id={`block-reason-${listing.id}`}
-                                  className={inputClass}
-                                  placeholder="მიუთითე მიზეზი, რომელიც გამოჩნდება განცხადებაზე"
-                                  value={reason}
-                                  onChange={(event) => setReason(event.target.value)}
-                                />
-                              </Field>
-                            </div>
-                            <Button type="submit" variant="danger" loading={blockMutation.isPending}>
-                              დაბლოკვა
-                            </Button>
-                            <Button type="button" variant="ghost" onClick={() => setActionId(null)}>
-                              გაუქმება
-                            </Button>
-                          </form>
-                        </td>
-                      </tr>
-                    )}
-                    <tr>
-                      <td colSpan={6} className="border-b border-stone-100 bg-white px-4 py-2">
-                        <details>
-                          <summary className="cursor-pointer text-xs font-medium text-stone-500 hover:text-stone-800">
-                            დეტალები და აღწერა
-                          </summary>
-                          <div className="mt-2 grid gap-3 text-xs text-stone-600 sm:grid-cols-2">
-                            <div>
-                              <p>
-                                <span className="font-semibold text-stone-800">აღწერა:</span>{' '}
-                                {listing.description || '—'}
-                              </p>
-                              <p className="mt-1">
-                                <span className="font-semibold text-stone-800">მიკროჩიპი:</span>{' '}
-                                {listing.microchipNumber || '—'}
-                              </p>
-                            </div>
-                            <div>
-                              <p>
-                                <span className="font-semibold text-stone-800">ასაკი:</span>{' '}
-                                {listing.ageWeeks} კვირა
-                              </p>
-                              <p className="mt-1">
-                                <span className="font-semibold text-stone-800">ვაქცინაცია:</span>{' '}
-                                {listing.isVaccinated ? 'კი' : 'არა'}
-                              </p>
-                              <p className="mt-1">
-                                <span className="font-semibold text-stone-800">სტერილიზაცია:</span>{' '}
-                                {listing.isSterilized ? 'კი' : 'არა'}
-                              </p>
-                            </div>
-                          </div>
-                        </details>
-                      </td>
-                    </tr>
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </TableWrapper>
-          <Pagination
-            page={query.data.page}
-            totalPages={query.data.totalPages}
-            totalCount={query.data.totalCount}
-            onPageChange={setPage}
+          <DataTable
+            caption={t('admin.marketplace.title')}
+            columns={columns}
+            rows={query.data?.items}
+            rowKey={(listing) => listing.id}
+            loading={query.isLoading}
+            skeletonRows={PAGE_SIZE}
+            empty={
+              <EmptyState
+                icon={<ShoppingBag />}
+                title={t('admin.marketplace.empty')}
+                description={t('admin.marketplace.emptyHint')}
+              />
+            }
+            rowActions={(listing) =>
+              listing.status === 'Blocked' ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<CircleCheck />}
+                  disabled={unblockMutation.isPending}
+                  onClick={() => setUnblockTarget(listing)}
+                >
+                  {t('admin.marketplace.unblock')}
+                </Button>
+              ) : listing.status === 'Active' ? (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  icon={<Ban />}
+                  disabled={blockMutation.isPending}
+                  onClick={() => setBlockTarget(listing)}
+                >
+                  {t('admin.marketplace.block')}
+                </Button>
+              ) : (
+                <span className="text-xs text-fg-subtle">—</span>
+              )
+            }
           />
+
+          {query.data && (
+            <Pagination
+              page={query.data.page}
+              totalPages={query.data.totalPages}
+              totalCount={query.data.totalCount}
+              onPageChange={setPage}
+            />
+          )}
         </>
       )}
+
+      <Modal
+        open={blockTarget !== null}
+        onClose={closeBlockDialog}
+        title={t('admin.marketplace.blockTitle')}
+        description={blockTarget?.petName}
+        footer={
+          <>
+            <Button variant="secondary" onClick={closeBlockDialog} disabled={blockMutation.isPending}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="danger" loading={blockMutation.isPending} onClick={submitBlock}>
+              {t('admin.marketplace.block')}
+            </Button>
+          </>
+        }
+      >
+        <Field
+          label={t('admin.marketplace.blockReason')}
+          htmlFor="block-reason"
+          error={reasonError ?? undefined}
+          required
+        >
+          <Textarea
+            id="block-reason"
+            value={reason}
+            aria-invalid={reasonError ? true : undefined}
+            placeholder={t('admin.marketplace.blockReasonPlaceholder')}
+            onChange={(event) => {
+              setReason(event.target.value)
+              if (reasonError) setReasonError(null)
+            }}
+          />
+        </Field>
+      </Modal>
+
+      <ConfirmDialog
+        open={unblockTarget !== null}
+        onClose={() => setUnblockTarget(null)}
+        onConfirm={() => unblockTarget && unblockMutation.mutate(unblockTarget.id)}
+        title={t('admin.marketplace.unblock')}
+        description={
+          unblockTarget
+            ? t('admin.marketplace.unblockConfirm', { name: unblockTarget.petName })
+            : undefined
+        }
+        confirmLabel={t('admin.marketplace.unblock')}
+        loading={unblockMutation.isPending}
+      />
     </div>
   )
 }

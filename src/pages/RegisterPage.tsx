@@ -1,43 +1,68 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import { z } from 'zod'
 import { useAuth } from '../auth/AuthContext'
 import { ApiError, getErrorMessage } from '../api/client'
-import { Alert, Button, Card, Field, inputClass } from '../components/ui'
+import { Alert, Button, Field, Input } from '../components/ui'
+import { AuthShell, AuthLink } from '../components/AuthShell'
+import { PawMark } from '../components/BrandMark'
 
-const registerSchema = z
-  .object({
-    personalId: z.string().regex(/^\d{11}$/, 'პირადი ნომერი უნდა შედგებოდეს 11 ციფრისგან.'),
-    firstName: z.string().trim().min(2, 'მინიმუმ 2 სიმბოლო.').max(50, 'მაქსიმუმ 50 სიმბოლო.'),
-    lastName: z.string().trim().min(2, 'მინიმუმ 2 სიმბოლო.').max(50, 'მაქსიმუმ 50 სიმბოლო.'),
-    birthDate: z
-      .string()
-      .min(1, 'დაბადების თარიღი სავალდებულოა.')
-      .refine((value) => !Number.isNaN(Date.parse(value)), 'შეიყვანე ვალიდური თარიღი.')
-      .refine((value) => new Date(value) <= new Date(), 'დაბადების თარიღი მომავალში ვერ იქნება.'),
-    email: z.string().trim().email('შეიყვანე ვალიდური ელ-ფოსტა.'),
-    phoneNumber: z
-      .string()
-      .trim()
-      .regex(/^\+9955\d{8}$/, 'ფორმატი: +9955XXXXXXXX.'),
-    password: z.string().min(6, 'პაროლი მინიმუმ 6 სიმბოლო.'),
-    confirmPassword: z.string().min(1, 'გაიმეორე პაროლი.'),
-    address: z.string().max(200, 'მაქსიმუმ 200 სიმბოლო.').optional(),
-  })
-  .refine((values) => values.password === values.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'პაროლები არ ემთხვევა.',
-  })
+/**
+ * Built from `t` rather than declared at module scope, so the validation
+ * messages follow the active language instead of being frozen in Georgian.
+ */
+function makeRegisterSchema(t: TFunction) {
+  return z
+    .object({
+      personalId: z.string().regex(/^\d{11}$/, t('validation.personalId11')),
+      firstName: z.string().trim().min(2, t('validation.min2')).max(50, t('validation.max50')),
+      lastName: z.string().trim().min(2, t('validation.min2')).max(50, t('validation.max50')),
+      birthDate: z
+        .string()
+        .min(1, t('validation.birthRequired'))
+        .refine((value) => !Number.isNaN(Date.parse(value)), t('validation.birthInvalid'))
+        .refine((value) => new Date(value) <= new Date(), t('validation.birthFuture')),
+      email: z.string().trim().email(t('validation.emailInvalid')),
+      phoneNumber: z
+        .string()
+        .trim()
+        .regex(/^\+9955\d{8}$/, t('validation.phoneFormat')),
+      password: z.string().min(6, t('validation.passwordMin6')),
+      confirmPassword: z.string().min(1, t('validation.confirmRequired')),
+      address: z.string().max(200, t('validation.max200')).optional(),
+    })
+    .refine((values) => values.password === values.confirmPassword, {
+      path: ['confirmPassword'],
+      message: t('validation.passwordMismatch'),
+    })
+}
 
-type RegisterForm = z.infer<typeof registerSchema>
+type RegisterForm = z.infer<ReturnType<typeof makeRegisterSchema>>
+
+const KNOWN_FIELDS = new Set<keyof RegisterForm>([
+  'personalId',
+  'firstName',
+  'lastName',
+  'birthDate',
+  'email',
+  'phoneNumber',
+  'password',
+  'confirmPassword',
+  'address',
+])
 
 export function RegisterPage() {
+  const { t } = useTranslation()
   const { register: registerUser } = useAuth()
   const navigate = useNavigate()
   const [serverError, setServerError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+
+  const schema = useMemo(() => makeRegisterSchema(t), [t])
 
   const {
     register,
@@ -45,7 +70,7 @@ export function RegisterPage() {
     setError,
     formState: { errors },
   } = useForm<RegisterForm>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       personalId: '',
       firstName: '',
@@ -75,23 +100,14 @@ export function RegisterPage() {
       })
       navigate(`/verify-email?email=${encodeURIComponent(values.email)}`, { replace: true })
     } catch (error) {
+      // Map the API's per-field errors onto the form where we can; fall back
+      // to a banner when none of them match a field we render.
       if (error instanceof ApiError && error.fieldErrors) {
-        const knownFields = new Set([
-          'personalId',
-          'firstName',
-          'lastName',
-          'birthDate',
-          'email',
-          'phoneNumber',
-          'password',
-          'confirmPassword',
-          'address',
-        ])
         let mapped = false
         for (const [field, messages] of Object.entries(error.fieldErrors)) {
-          const key = field.charAt(0).toLowerCase() + field.slice(1)
-          if (knownFields.has(key) && messages.length > 0) {
-            setError(key as keyof RegisterForm, { message: messages[0] })
+          const key = (field.charAt(0).toLowerCase() + field.slice(1)) as keyof RegisterForm
+          if (KNOWN_FIELDS.has(key) && messages.length > 0) {
+            setError(key, { message: messages[0] })
             mapped = true
           }
         }
@@ -105,103 +121,126 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl py-4">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900">რეგისტრაცია</h1>
-        <p className="mt-1 text-sm text-stone-600">
-          შექმენი ანგარიში და დაიწყე ცხოველის პროფილის მართვა.
-        </p>
-      </div>
+    <AuthShell
+      width="lg"
+      icon={<PawMark />}
+      title={t('auth.registerTitle')}
+      subtitle={t('auth.registerSubtitle')}
+      footer={
+        <>
+          {t('auth.haveAccount')} <AuthLink to="/login">{t('auth.loginTitle')}</AuthLink>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        {serverError && (
+          <Alert tone="danger" title={t('auth.registerFailed')}>
+            {serverError}
+          </Alert>
+        )}
 
-      <Card>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          {serverError && <Alert title="რეგისტრაცია ვერ დასრულდა">{serverError}</Alert>}
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="სახელი" htmlFor="firstName" error={errors.firstName?.message}>
-              <input id="firstName" className={inputClass} autoComplete="given-name" {...register('firstName')} />
-            </Field>
-            <Field label="გვარი" htmlFor="lastName" error={errors.lastName?.message}>
-              <input id="lastName" className={inputClass} autoComplete="family-name" {...register('lastName')} />
-            </Field>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="პირადი ნომერი" htmlFor="personalId" error={errors.personalId?.message}>
-              <input
-                id="personalId"
-                inputMode="numeric"
-                maxLength={11}
-                className={inputClass}
-                placeholder="01234567890"
-                {...register('personalId')}
-              />
-            </Field>
-            <Field label="დაბადების თარიღი" htmlFor="birthDate" error={errors.birthDate?.message}>
-              <input id="birthDate" type="date" className={inputClass} {...register('birthDate')} />
-            </Field>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="ელ-ფოსტა" htmlFor="email" error={errors.email?.message}>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                className={inputClass}
-                placeholder="nika@example.com"
-                {...register('email')}
-              />
-            </Field>
-            <Field label="ტელეფონი" htmlFor="phoneNumber" error={errors.phoneNumber?.message}>
-              <input
-                id="phoneNumber"
-                type="tel"
-                autoComplete="tel"
-                className={inputClass}
-                placeholder="+995555123456"
-                {...register('phoneNumber')}
-              />
-            </Field>
-          </div>
-
-          <Field label="მისამართი" htmlFor="address" error={errors.address?.message} hint="არასავალდებულო">
-            <input id="address" className={inputClass} autoComplete="street-address" {...register('address')} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('auth.firstName')} htmlFor="firstName" error={errors.firstName?.message} required>
+            <Input id="firstName" autoComplete="given-name" {...register('firstName')} />
           </Field>
+          <Field label={t('auth.lastName')} htmlFor="lastName" error={errors.lastName?.message} required>
+            <Input id="lastName" autoComplete="family-name" {...register('lastName')} />
+          </Field>
+        </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="პაროლი" htmlFor="password" error={errors.password?.message}>
-              <input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                className={inputClass}
-                {...register('password')}
-              />
-            </Field>
-            <Field label="პაროლის დადასტურება" htmlFor="confirmPassword" error={errors.confirmPassword?.message}>
-              <input
-                id="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                className={inputClass}
-                {...register('confirmPassword')}
-              />
-            </Field>
-          </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label={t('auth.personalId')}
+            htmlFor="personalId"
+            error={errors.personalId?.message}
+            required
+          >
+            <Input
+              id="personalId"
+              inputMode="numeric"
+              maxLength={11}
+              placeholder="01234567890"
+              {...register('personalId')}
+            />
+          </Field>
+          <Field
+            label={t('auth.birthDate')}
+            htmlFor="birthDate"
+            error={errors.birthDate?.message}
+            required
+          >
+            <Input id="birthDate" type="date" {...register('birthDate')} />
+          </Field>
+        </div>
 
-          <Button type="submit" fullWidth loading={pending}>
-            რეგისტრაცია
-          </Button>
-        </form>
-      </Card>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('auth.emailLabel')} htmlFor="email" error={errors.email?.message} required>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder="nika@example.com"
+              {...register('email')}
+            />
+          </Field>
+          <Field
+            label={t('common.phone')}
+            htmlFor="phoneNumber"
+            error={errors.phoneNumber?.message}
+            required
+          >
+            <Input
+              id="phoneNumber"
+              type="tel"
+              autoComplete="tel"
+              placeholder="+995555123456"
+              {...register('phoneNumber')}
+            />
+          </Field>
+        </div>
 
-      <p className="mt-5 text-center text-sm text-stone-600">
-        უკვე გაქვს ანგარიში?{' '}
-        <Link to="/login" className="font-semibold text-brand-700 hover:underline">
-          შესვლა
-        </Link>
-      </p>
-    </div>
+        <Field
+          label={t('auth.addressLabel')}
+          htmlFor="address"
+          error={errors.address?.message}
+          hint={t('common.optional')}
+        >
+          <Input id="address" autoComplete="street-address" {...register('address')} />
+        </Field>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label={t('auth.passwordLabel')}
+            htmlFor="password"
+            error={errors.password?.message}
+            required
+          >
+            <Input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              {...register('password')}
+            />
+          </Field>
+          <Field
+            label={t('auth.confirmPassword')}
+            htmlFor="confirmPassword"
+            error={errors.confirmPassword?.message}
+            required
+          >
+            <Input
+              id="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              {...register('confirmPassword')}
+            />
+          </Field>
+        </div>
+
+        <Button type="submit" fullWidth size="lg" className="rounded-pill" loading={pending}>
+          {t('auth.registerTitle')}
+        </Button>
+      </form>
+    </AuthShell>
   )
 }

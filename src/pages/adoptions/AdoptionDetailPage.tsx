@@ -1,34 +1,49 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { BadgeCheck, CheckCircle2, Globe, Mail, MapPin, Phone } from 'lucide-react'
 import { applyToAdoptionListing, getAdoptionListing } from '../../api/shelter'
 import { getErrorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { Alert, Button, Card, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
-import { formatMoney } from '../../components/portal'
 import {
-  PetPhotoFrame,
+  Alert,
+  Button,
+  ButtonLink,
+  DetailError,
+  Field,
+  InfoList,
+  InfoRow,
+  Input,
+  PageHeader,
+  Pill,
+  SoftCard,
+  Spinner,
+  Textarea,
+  formatMoney,
+  useToast,
+} from '../../components/ui'
+import { PhotoGallery } from '../../components/PhotoGallery'
+import {
   formatAgeMonths,
   genderLabels,
   sizeLabels,
   speciesLabels,
 } from '../../components/public'
-import type { CreateAdoptionApplicationRequest, PetPhotoResponse } from '../../types/api'
+import type { CreateAdoptionApplicationRequest } from '../../types/api'
 
 export function AdoptionDetailPage() {
+  const { t } = useTranslation()
+  const toast = useToast()
   const { id } = useParams()
   const listingId = Number(id)
   const { status, user } = useAuth()
-  const [activePhotoId, setActivePhotoId] = useState<number | null>(null)
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+
   const [submitted, setSubmitted] = useState(false)
-  const [form, setForm] = useState<CreateAdoptionApplicationRequest>({
-    fullName: '',
-    email: '',
-    phone: '',
-    address: '',
-    message: '',
-  })
+  const [fieldError, setFieldError] = useState<string | null>(null)
+  // Only what the person has actually typed. Merged over the signed-in user's
+  // details below, so the form prefills without a state-syncing effect.
+  const [edits, setEdits] = useState<Partial<CreateAdoptionApplicationRequest>>({})
 
   const listingQuery = useQuery({
     queryKey: ['adoptions', 'listing', listingId],
@@ -36,16 +51,18 @@ export function AdoptionDetailPage() {
     enabled: Number.isFinite(listingId),
   })
 
-  useEffect(() => {
-    if (!user) return
-    setForm({
-      fullName: `${user.firstName} ${user.lastName}`.trim(),
-      email: user.email,
-      phone: user.phoneNumber,
-      address: user.address ?? '',
+  const defaults = useMemo<CreateAdoptionApplicationRequest>(
+    () => ({
+      fullName: user ? `${user.firstName} ${user.lastName}`.trim() : '',
+      email: user?.email ?? '',
+      phone: user?.phoneNumber ?? '',
+      address: user?.address ?? '',
       message: '',
-    })
-  }, [user])
+    }),
+    [user],
+  )
+
+  const form: CreateAdoptionApplicationRequest = { ...defaults, ...edits }
 
   const applyMutation = useMutation({
     mutationFn: () =>
@@ -58,256 +75,276 @@ export function AdoptionDetailPage() {
       }),
     onSuccess: () => {
       setSubmitted(true)
-      setMessage({ tone: 'success', text: 'განაცხადი წარმატებით გაიგზავნა. თავშესაფარი დაგიკავშირდება.' })
+      toast.success(t('application.success'))
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => toast.error(getErrorMessage(error)),
   })
 
   function update<K extends keyof CreateAdoptionApplicationRequest>(
     key: K,
     value: CreateAdoptionApplicationRequest[K],
   ) {
-    setForm((current) => ({ ...current, [key]: value }))
+    setEdits((current) => ({ ...current, [key]: value }))
+    if (fieldError) setFieldError(null)
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault()
+  function submit() {
     if (!form.fullName.trim() || !form.email.trim() || !form.phone.trim()) {
-      setMessage({ tone: 'error', text: 'სახელი, ელფოსტა და ტელეფონი სავალდებულოა.' })
+      setFieldError(t('application.requiredFields'))
       return
     }
     applyMutation.mutate()
   }
 
-  if (listingQuery.isLoading) return <Spinner label="განცხადება იტვირთება…" />
+  if (listingQuery.isLoading) return <Spinner />
 
   if (listingQuery.isError || !listingQuery.data) {
     return (
-      <Alert title="განცხადება ვერ ჩაიტვირთა">
-        <p>{getErrorMessage(listingQuery.error)}</p>
-        <Link to="/adoptions" className="mt-3 inline-flex text-sm font-semibold text-brand-700">
-          ადოპციის გვერდზე დაბრუნება
-        </Link>
-      </Alert>
+      <DetailError
+        title={t('detail.loadErrorListing')}
+        message={listingQuery.error ? getErrorMessage(listingQuery.error) : undefined}
+        backTo="/adoptions"
+        backLabel={t('detail.backToAdoptions')}
+      />
     )
   }
 
   const listing = listingQuery.data
-  const activePhoto: PetPhotoResponse | undefined =
-    listing.photos.find((photo) => photo.id === activePhotoId) ??
-    listing.photos.find((photo) => photo.isPrimary) ??
-    listing.photos[0]
+  const { shelter } = listing
 
   return (
     <div>
       <PageHeader
         title={listing.petName}
-        description={`${speciesLabels[listing.species]}${listing.breed ? ` · ${listing.breed}` : ''} · ${formatAgeMonths(listing.ageMonths)} · ${listing.city}`}
+        description={`${speciesLabels[listing.species]}${
+          listing.breed ? ` · ${listing.breed}` : ''
+        } · ${formatAgeMonths(listing.ageMonths)} · ${listing.city}`}
         action={
-          <Link
-            to="/adoptions"
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
-          >
-            ყველა განცხადება
-          </Link>
+          <ButtonLink to="/adoptions" variant="secondary" className="rounded-pill">
+            {t('detail.allListings')}
+          </ButtonLink>
         }
       />
 
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
-
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
-          <Card>
-            <PetPhotoFrame
-              src={activePhoto?.url}
+          <SoftCard>
+            <PhotoGallery
+              photos={listing.photos}
               species={listing.species}
               alt={listing.petName}
-              className="aspect-[4/3] w-full rounded-xl"
-              iconClassName="text-8xl"
             />
-            {listing.photos.length > 1 && (
-              <div className="mt-4 grid grid-cols-4 gap-3">
-                {listing.photos.map((photo) => (
-                  <button
-                    key={photo.id}
-                    type="button"
-                    onClick={() => setActivePhotoId(photo.id)}
-                    className={`overflow-hidden rounded-lg border-2 ${
-                      activePhoto?.id === photo.id ? 'border-brand-500' : 'border-transparent'
-                    }`}
-                  >
-                    <img src={photo.url} alt="" className="aspect-square w-full object-cover" />
-                  </button>
-                ))}
+            {listing.isUrgent && (
+              <div className="mt-4">
+                <Pill tone="accent">{t('adoptions.urgent')}</Pill>
               </div>
             )}
-          </Card>
+          </SoftCard>
 
           {listing.description && (
-            <Card>
-              <h2 className="text-lg font-bold text-stone-900">აღწერა</h2>
-              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-stone-700">
+            <SoftCard>
+              <h2 className="text-base font-semibold tracking-tight text-fg">
+                {t('detail.description')}
+              </h2>
+              <p className="mt-2.5 whitespace-pre-line text-sm leading-relaxed text-fg-muted">
                 {listing.description}
               </p>
-            </Card>
+            </SoftCard>
           )}
 
-          <Card>
-            <h2 className="text-lg font-bold text-stone-900">ცხოველის მონაცემები</h2>
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Info label="სახეობა" value={speciesLabels[listing.species]} />
-              <Info label="ჯიში" value={listing.breed || '—'} />
-              <Info label="სქესი" value={genderLabels[listing.gender]} />
-              <Info label="ასაკი" value={formatAgeMonths(listing.ageMonths)} />
-              <Info label="ზომა" value={listing.size ? sizeLabels[listing.size] : '—'} />
-              <Info label="ფერი" value={listing.color || '—'} />
-              <Info label="სტერილიზაცია" value={listing.isSterilized ? 'კი' : 'არა'} />
-              <Info
-                label="ადოპციის საფასური"
-                value={listing.adoptionFee ? formatMoney(listing.adoptionFee, listing.currency) : 'უფასოდ'}
+          <SoftCard>
+            <h2 className="text-base font-semibold tracking-tight text-fg">
+              {t('detail.petDetails')}
+            </h2>
+            <InfoList className="mt-4">
+              <InfoRow label={t('detail.species')} value={speciesLabels[listing.species]} />
+              <InfoRow label={t('detail.breed')} value={listing.breed || t('common.none')} />
+              <InfoRow label={t('detail.gender')} value={genderLabels[listing.gender]} />
+              <InfoRow label={t('detail.age')} value={formatAgeMonths(listing.ageMonths)} />
+              <InfoRow
+                label={t('detail.size')}
+                value={listing.size ? sizeLabels[listing.size] : t('common.none')}
               />
-            </dl>
-          </Card>
+              <InfoRow label={t('detail.color')} value={listing.color || t('common.none')} />
+              <InfoRow
+                label={t('detail.sterilized')}
+                value={listing.isSterilized ? t('common.yes') : t('common.no')}
+              />
+              <InfoRow
+                label={t('adoptions.adoptionFee')}
+                value={
+                  listing.adoptionFee
+                    ? formatMoney(listing.adoptionFee, listing.currency)
+                    : t('adoptions.free')
+                }
+              />
+            </InfoList>
+          </SoftCard>
         </div>
 
         <div className="space-y-6">
-          <Card>
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-500">თავშესაფარი</h2>
-            <p className="mt-2 text-lg font-bold text-stone-900">
-              {listing.shelter.organizationName}{' '}
-              {listing.shelter.isVerified && (
-                <span className="align-middle text-xs font-semibold text-brand-700">✓</span>
-              )}
+          <SoftCard>
+            <p className="text-2xs font-semibold uppercase tracking-wider text-fg-subtle">
+              {t('detail.shelter')}
             </p>
-            <p className="text-sm text-stone-600">📍 {listing.shelter.city}</p>
-            <div className="mt-4 space-y-2 text-sm">
+            <h2 className="mt-1.5 flex flex-wrap items-center gap-2 text-base font-semibold tracking-tight text-fg">
+              {shelter.organizationName}
+              {shelter.isVerified && (
+                <Pill tone="brand" icon={<BadgeCheck />}>
+                  {t('shelters.verified')}
+                </Pill>
+              )}
+            </h2>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-fg-muted">
+              <MapPin aria-hidden className="size-3.5 text-fg-subtle" />
+              {shelter.city}
+            </p>
+
+            <div className="mt-4 space-y-2">
               <a
-                href={`tel:${listing.shelter.phoneNumber}`}
-                className="block rounded-xl bg-brand-600 px-4 py-2.5 text-center font-semibold text-white hover:bg-brand-700"
+                href={`tel:${shelter.phoneNumber}`}
+                className="flex items-center justify-center gap-2 rounded-pill bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-e1 transition hover:bg-brand-hover"
               >
-                📞 {listing.shelter.phoneNumber}
+                <Phone aria-hidden className="size-4" />
+                {shelter.phoneNumber}
               </a>
-              {listing.shelter.email && (
+
+              {shelter.email && (
                 <a
-                  href={`mailto:${listing.shelter.email}`}
-                  className="block truncate text-center text-brand-700 hover:underline"
+                  href={`mailto:${shelter.email}`}
+                  className="flex min-w-0 items-center justify-center gap-1.5 text-sm text-brand hover:underline"
                 >
-                  {listing.shelter.email}
+                  <Mail aria-hidden className="size-3.5 shrink-0" />
+                  <span className="truncate">{shelter.email}</span>
                 </a>
               )}
-              {listing.shelter.website && (
+              {shelter.website && (
                 <a
-                  href={listing.shelter.website}
+                  href={shelter.website}
                   target="_blank"
                   rel="noreferrer"
-                  className="block truncate text-center text-brand-700 hover:underline"
+                  className="flex min-w-0 items-center justify-center gap-1.5 text-sm text-brand hover:underline"
                 >
-                  {listing.shelter.website}
+                  <Globe aria-hidden className="size-3.5 shrink-0" />
+                  <span className="truncate">{shelter.website}</span>
                 </a>
               )}
+
               <Link
                 to={`/shelters/${listing.shelterId}`}
-                className="block text-center text-xs font-semibold text-stone-600 hover:underline"
+                className="block text-center text-xs font-medium text-fg-muted hover:text-fg hover:underline"
               >
-                თავშესაფრის პროფილი
+                {t('detail.shelterProfile')}
               </Link>
             </div>
-          </Card>
+          </SoftCard>
 
-          <Card>
-            <h2 className="text-lg font-bold text-stone-900">ადოპციის განაცხადი</h2>
+          <SoftCard>
+            <h2 className="text-base font-semibold tracking-tight text-fg">
+              {t('application.title')}
+            </h2>
+
             {status !== 'authenticated' ? (
               <>
-                <p className="mt-1.5 text-sm text-stone-600">
-                  განაცხადის გასაგზავნად გაიარე ავტორიზაცია.
+                <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
+                  {t('application.loginPrompt')}
                 </p>
-                <Link
-                  to="/login"
-                  className="mt-4 inline-flex rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
-                >
-                  შესვლა
-                </Link>
+                <ButtonLink to="/login" className="mt-4 rounded-pill">
+                  {t('site.auth.login')}
+                </ButtonLink>
               </>
             ) : submitted && listing.status === 'Active' ? (
-              <div className="mt-3 space-y-3 text-sm text-stone-700">
-                <p>განაცხადი გაგზავნილია. სტატუსის სანახავად გადადი „ჩემი განაცხადებში“.</p>
-                <Link
+              <div className="mt-3 space-y-3">
+                <Alert tone="success" title={t('application.sentTitle')}>
+                  {t('application.sentHint')}
+                </Alert>
+                <ButtonLink
                   to="/adoptions/applications"
-                  className="inline-flex rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 hover:bg-stone-50"
+                  variant="secondary"
+                  className="rounded-pill"
+                  icon={<CheckCircle2 />}
                 >
-                  ჩემი განაცხადები
-                </Link>
+                  {t('site.nav.myApplications')}
+                </ButtonLink>
               </div>
             ) : (
               <>
-                <p className="mt-1.5 text-sm text-stone-600">
-                  შეავსე ფორმა და თავშესაფარი დაგიკავშირდება.
+                <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
+                  {t('application.formPrompt')}
                 </p>
-                <form className="mt-4 space-y-3" onSubmit={submit}>
-                  <Field label="სახელი და გვარი *" htmlFor="app-name">
-                    <input
+                <form
+                  className="mt-4 space-y-3.5"
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    submit()
+                  }}
+                >
+                  <Field
+                    label={t('application.fullName')}
+                    htmlFor="app-name"
+                    required
+                    error={fieldError ?? undefined}
+                  >
+                    <Input
                       id="app-name"
-                      className={inputClass}
                       value={form.fullName}
+                      aria-invalid={fieldError ? true : undefined}
                       onChange={(event) => update('fullName', event.target.value)}
                     />
                   </Field>
-                  <Field label="ელფოსტა *" htmlFor="app-email">
-                    <input
+                  <Field label={t('common.email')} htmlFor="app-email" required>
+                    <Input
                       id="app-email"
                       type="email"
-                      className={inputClass}
                       value={form.email}
                       onChange={(event) => update('email', event.target.value)}
                     />
                   </Field>
-                  <Field label="ტელეფონი *" htmlFor="app-phone">
-                    <input
+                  <Field label={t('common.phone')} htmlFor="app-phone" required>
+                    <Input
                       id="app-phone"
-                      className={inputClass}
                       value={form.phone}
                       onChange={(event) => update('phone', event.target.value)}
                     />
                   </Field>
-                  <Field label="მისამართი" htmlFor="app-address">
-                    <input
+                  <Field
+                    label={t('detail.address')}
+                    htmlFor="app-address"
+                    hint={t('common.optional')}
+                  >
+                    <Input
                       id="app-address"
-                      className={inputClass}
                       value={form.address ?? ''}
                       onChange={(event) => update('address', event.target.value)}
                     />
                   </Field>
-                  <Field label="შეტყობინება" htmlFor="app-message">
-                    <textarea
+                  <Field
+                    label={t('application.messageLabel')}
+                    htmlFor="app-message"
+                    hint={t('common.optional')}
+                  >
+                    <Textarea
                       id="app-message"
-                      className={`${inputClass} min-h-24`}
+                      rows={4}
                       value={form.message ?? ''}
+                      placeholder={t('application.messagePlaceholder')}
                       onChange={(event) => update('message', event.target.value)}
-                      placeholder="მოგვიყევი შენს გამოცდილებაზე და პირობებზე…"
                     />
                   </Field>
-                  <Button type="submit" fullWidth loading={applyMutation.isPending}>
-                    განაცხადის გაგზავნა
+                  <Button
+                    type="submit"
+                    fullWidth
+                    className="rounded-pill"
+                    loading={applyMutation.isPending}
+                  >
+                    {t('application.submit')}
                   </Button>
                 </form>
               </>
             )}
-          </Card>
+          </SoftCard>
         </div>
       </div>
-    </div>
-  )
-}
-
-function Info({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</dt>
-      <dd className="mt-0.5 text-sm font-semibold text-stone-800">{value}</dd>
     </div>
   )
 }

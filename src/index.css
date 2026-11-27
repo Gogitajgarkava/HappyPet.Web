@@ -1,33 +1,283 @@
 @import "tailwindcss";
 
+/* ── Dark mode is class-driven (set on <html>) ─────────────────────────── */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ── Raw palette ───────────────────────────────────────────────────────── */
 @theme {
-  --font-sans: "Noto Sans Georgian", "Sylfaen", system-ui, sans-serif;
-  --color-brand-50: #f0fdf7;
-  --color-brand-100: #dcfce9;
-  --color-brand-200: #bbf7d4;
-  --color-brand-300: #86efb5;
-  --color-brand-400: #4ade8d;
-  --color-brand-500: #22c56d;
-  --color-brand-600: #16a356;
-  --color-brand-700: #158045;
-  --color-brand-800: #16653a;
-  --color-brand-900: #145332;
+  --font-sans: "Inter", "Noto Sans Georgian", "Sylfaen", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-brand-50: #eefbf3;
+  --color-brand-100: #d6f5e3;
+  --color-brand-200: #afeaca;
+  --color-brand-300: #7bd9ab;
+  --color-brand-400: #45c086;
+  --color-brand-500: #1fa568;
+  --color-brand-600: #118553;
+  --color-brand-700: #0e6a45;
+  --color-brand-800: #0e5438;
+  --color-brand-900: #0c4530;
+  --color-brand-950: #04271b;
+
+  /* Type scale */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  /* Radius scale. `card`/`control` are the dense admin values; `soft` and
+     `pill` are the consumer-facing shapes used across the public site. */
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+  --radius-soft: 1.5rem;
+  --radius-xsoft: 2rem;
+  --radius-pill: 9999px;
+
+  /* Elevation — tuned to be near-invisible in dark mode, where we use
+     borders instead of shadows to express depth. */
+  --shadow-e1: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06);
+  --shadow-e2: 0 2px 4px -1px rgb(16 24 40 / 0.05), 0 4px 12px -2px rgb(16 24 40 / 0.08);
+  --shadow-e3: 0 8px 16px -4px rgb(16 24 40 / 0.08), 0 20px 40px -8px rgb(16 24 40 / 0.12);
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ── Semantic tokens: light ────────────────────────────────────────────── */
+/* The neutrals are warm on purpose: a cool grey reads clinical, and this is
+   a consumer pet product. Warmth lives in the neutral ramp so every surface
+   inherits it, rather than being painted on per component. */
+:root {
+  --sx-bg: #fbf9f6;
+  --sx-surface: #ffffff;
+  --sx-surface-2: #f6f2ec;
+  --sx-surface-3: #ece5da;
+  --sx-border: #e9e2d7;
+  --sx-border-strong: #d6ccbd;
+  --sx-fg: #1c1814;
+  --sx-fg-muted: #6b6155;
+  --sx-fg-subtle: #9b8f80;
+  --sx-brand: var(--color-brand-600);
+  --sx-brand-hover: var(--color-brand-700);
+  --sx-brand-fg: #ffffff;
+  --sx-brand-subtle: var(--color-brand-50);
+  --sx-brand-subtle-fg: var(--color-brand-800);
+  --sx-brand-ring: var(--color-brand-100);
+
+  --sx-success: #0f7a46;
+  --sx-success-bg: #e7f7ee;
+  --sx-success-border: #bfe8d1;
+  --sx-warning: #8a5300;
+  --sx-warning-bg: #fdf3e2;
+  --sx-warning-border: #f3dcb4;
+  --sx-danger: #b4232a;
+  --sx-danger-bg: #fdeced;
+  --sx-danger-border: #f6cfd1;
+  --sx-info: #1f5fa8;
+  --sx-info-bg: #eaf2fc;
+  --sx-info-border: #c7dcf5;
+  --sx-neutral: #6b6155;
+  --sx-neutral-bg: #f2ede6;
+  --sx-neutral-border: #e2dad0;
+
+  /* Warm secondary accent — the friendly counterweight to the brand green.
+     Used sparingly: hero highlights, soft photo frames, one-off emphasis. */
+  --sx-accent: #c0562a;
+  --sx-accent-bg: #fdf1e9;
+  --sx-accent-border: #f5d8c4;
+  --sx-accent-soft: #fbe4d5;
+}
+
+/* ── Semantic tokens: dark ─────────────────────────────────────────────── */
+.dark {
+  --sx-bg: #121010;
+  --sx-surface: #1a1716;
+  --sx-surface-2: #221e1c;
+  --sx-surface-3: #2b2623;
+  --sx-border: #2d2825;
+  --sx-border-strong: #3f3832;
+  --sx-fg: #f1ece5;
+  --sx-fg-muted: #a89d90;
+  --sx-fg-subtle: #786c61;
+  --sx-brand: var(--color-brand-500);
+  --sx-brand-hover: var(--color-brand-400);
+  --sx-brand-fg: #04271b;
+  --sx-brand-subtle: #12291e;
+  --sx-brand-subtle-fg: var(--color-brand-300);
+  --sx-brand-ring: #11402c;
+
+  --sx-success: #58cf92;
+  --sx-success-bg: #11291d;
+  --sx-success-border: #1d4531;
+  --sx-warning: #e0ab52;
+  --sx-warning-bg: #2b2111;
+  --sx-warning-border: #4a3a1a;
+  --sx-danger: #f28b8f;
+  --sx-danger-bg: #2c1618;
+  --sx-danger-border: #4d2529;
+  --sx-info: #74aeef;
+  --sx-info-bg: #121f2e;
+  --sx-info-border: #1f3550;
+  --sx-neutral: #a89d90;
+  --sx-neutral-bg: #242020;
+  --sx-neutral-border: #332d29;
+
+  --sx-accent: #ef9268;
+  --sx-accent-bg: #2a1a12;
+  --sx-accent-border: #4a2e1f;
+  --sx-accent-soft: #372116;
+}
+
+/* ── Expose semantic tokens as Tailwind utilities ──────────────────────── */
+@theme inline {
+  --color-bg: var(--sx-bg);
+  --color-surface: var(--sx-surface);
+  --color-surface-2: var(--sx-surface-2);
+  --color-surface-3: var(--sx-surface-3);
+  --color-line: var(--sx-border);
+  --color-line-strong: var(--sx-border-strong);
+  --color-fg: var(--sx-fg);
+  --color-fg-muted: var(--sx-fg-muted);
+  --color-fg-subtle: var(--sx-fg-subtle);
+
+  --color-brand: var(--sx-brand);
+  --color-brand-hover: var(--sx-brand-hover);
+  --color-brand-fg: var(--sx-brand-fg);
+  --color-brand-subtle: var(--sx-brand-subtle);
+  --color-brand-subtle-fg: var(--sx-brand-subtle-fg);
+  --color-brand-ring: var(--sx-brand-ring);
+
+  --color-success: var(--sx-success);
+  --color-success-bg: var(--sx-success-bg);
+  --color-success-line: var(--sx-success-border);
+  --color-warning: var(--sx-warning);
+  --color-warning-bg: var(--sx-warning-bg);
+  --color-warning-line: var(--sx-warning-border);
+  --color-danger: var(--sx-danger);
+  --color-danger-bg: var(--sx-danger-bg);
+  --color-danger-line: var(--sx-danger-border);
+  --color-info: var(--sx-info);
+  --color-info-bg: var(--sx-info-bg);
+  --color-info-line: var(--sx-info-border);
+  --color-neutral: var(--sx-neutral);
+  --color-neutral-bg: var(--sx-neutral-bg);
+  --color-neutral-line: var(--sx-neutral-border);
+
+  --color-accent: var(--sx-accent);
+  --color-accent-bg: var(--sx-accent-bg);
+  --color-accent-line: var(--sx-accent-border);
+  --color-accent-soft: var(--sx-accent-soft);
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────── */
 html,
 body,
 #root {
   min-height: 100%;
 }
 
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
-  background-color: var(--color-stone-50);
-  color: var(--color-stone-900);
+  background-color: var(--sx-bg);
+  color: var(--sx-fg);
   font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Georgian text needs a slightly looser rhythm than Latin at the same size. */
+:lang(ka) {
+  letter-spacing: 0;
 }
 
 ::selection {
-  background-color: var(--color-brand-200);
+  background-color: var(--sx-brand-ring);
+  color: var(--sx-fg);
+}
+
+/* Visible focus for keyboard users only */
+:focus-visible {
+  outline: 2px solid var(--sx-brand);
+  outline-offset: 2px;
+}
+
+/* Scrollbars that don't fight dark mode */
+* {
+  scrollbar-color: var(--sx-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ── Animations used by toasts, modals, skeletons ──────────────────────── */
+@keyframes sx-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sx-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes sx-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes sx-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@utility animate-fade-in {
+  animation: sx-fade-in 0.15s var(--ease-out-quint) both;
+}
+
+@utility animate-slide-up {
+  animation: sx-slide-up 0.22s var(--ease-out-quint) both;
+}
+
+@utility animate-slide-in-right {
+  animation: sx-slide-in-right 0.22s var(--ease-out-quint) both;
+}
+
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--sx-surface-3);
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--sx-surface) 55%, transparent),
+      transparent
+    );
+    animation: sx-shimmer 1.6s infinite;
+  }
 }

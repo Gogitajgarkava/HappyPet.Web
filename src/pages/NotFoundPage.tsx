@@ -1,19 +1,22 @@
-import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { Compass } from 'lucide-react'
+import { ButtonLink } from '../components/ui'
+import { StatusPage } from '../components/StatusPage'
 
 export function NotFoundPage() {
+  const { t } = useTranslation()
+
   return (
-    <div className="mx-auto max-w-lg py-16 text-center">
-      <p className="text-6xl font-black text-brand-200">404</p>
-      <h1 className="mt-4 text-2xl font-bold text-stone-900">გვერდი ვერ მოიძებნა</h1>
-      <p className="mt-2 text-sm text-stone-600">
-        მისამართი არ არსებობს ან გვერდი გადატანილია.
-      </p>
-      <Link
-        to="/"
-        className="mt-6 inline-flex rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700"
-      >
-        მთავარზე დაბრუნება
-      </Link>
-    </div>
+    <StatusPage
+      code="404"
+      icon={<Compass />}
+      title={t('errorPages.notFoundTitle')}
+      description={t('errorPages.notFoundText')}
+      action={
+        <ButtonLink to="/" size="lg" className="rounded-pill">
+          {t('errorPages.backHome')}
+        </ButtonLink>
+      }
+    />
   )
 }

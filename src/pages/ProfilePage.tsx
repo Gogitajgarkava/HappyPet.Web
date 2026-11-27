@@ -83,22 +83,22 @@ export function ProfilePage() {
       <div className="grid gap-5 lg:grid-cols-[320px_1fr]">
         <Card className="h-fit">
           <div className="flex flex-col items-center text-center">
-            <div className="grid size-24 place-items-center rounded-full bg-brand-100 text-3xl font-black text-brand-800">
+            <div className="grid size-24 place-items-center rounded-full bg-brand-subtle text-3xl font-black text-brand-subtle-fg">
               {initials || '🐾'}
             </div>
-            <h2 className="mt-4 text-lg font-bold text-stone-900">
+            <h2 className="mt-4 text-lg font-bold text-fg">
               {user.firstName} {user.lastName}
             </h2>
-            <p className="text-sm text-stone-500">{user.email}</p>
+            <p className="text-sm text-fg-muted">{user.email}</p>
             <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-700">
+              <span className="rounded-full bg-surface-3 px-3 py-1 text-xs font-semibold text-fg-muted">
                 {roleLabels[user.role]}
               </span>
               <span
                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
                   user.isEmailVerified
-                    ? 'bg-brand-100 text-brand-800'
-                    : 'bg-amber-100 text-amber-800'
+                    ? 'bg-brand-subtle text-brand-subtle-fg'
+                    : 'bg-warning-bg text-warning'
                 }`}
               >
                 {user.isEmailVerified ? 'ელ-ფოსტა დადასტურებულია' : 'ელ-ფოსტა არ არის დადასტურებული'}
@@ -106,25 +106,25 @@ export function ProfilePage() {
             </div>
           </div>
 
-          <dl className="mt-6 space-y-3 border-t border-stone-100 pt-5 text-sm">
+          <dl className="mt-6 space-y-3 border-t border-line pt-5 text-sm">
             <div className="flex justify-between gap-3">
-              <dt className="text-stone-500">პირადი ნომერი</dt>
-              <dd className="font-medium text-stone-800">{user.personalId}</dd>
+              <dt className="text-fg-muted">პირადი ნომერი</dt>
+              <dd className="font-medium text-fg">{user.personalId}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-stone-500">დაბადების თარიღი</dt>
-              <dd className="text-right font-medium text-stone-800">{formatDate(user.birthDate)}</dd>
+              <dt className="text-fg-muted">დაბადების თარიღი</dt>
+              <dd className="text-right font-medium text-fg">{formatDate(user.birthDate)}</dd>
             </div>
             <div className="flex justify-between gap-3">
-              <dt className="text-stone-500">რეგისტრაცია</dt>
-              <dd className="text-right font-medium text-stone-800">{formatDate(user.createdAt)}</dd>
+              <dt className="text-fg-muted">რეგისტრაცია</dt>
+              <dd className="text-right font-medium text-fg">{formatDate(user.createdAt)}</dd>
             </div>
           </dl>
         </Card>
 
         <Card>
-          <h2 className="text-base font-bold text-stone-900">პროფილის რედაქტირება</h2>
-          <p className="mt-1 text-sm text-stone-600">
+          <h2 className="text-base font-bold text-fg">პროფილის რედაქტირება</h2>
+          <p className="mt-1 text-sm text-fg-muted">
             ელ-ფოსტისა და პირადი ნომრის შეცვლა ამ ეტაპზე შეუძლებელია.
           </p>
 

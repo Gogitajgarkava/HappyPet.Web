@@ -1,15 +1,17 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/AuthContext'
 import { Spinner } from './ui'
 
 export function ProtectedRoute() {
+  const { t } = useTranslation()
   const { status } = useAuth()
   const location = useLocation()
 
   if (status === 'loading') {
     return (
       <div className="grid min-h-[40vh] place-items-center">
-        <Spinner label="სესია მოწმდება…" />
+        <Spinner label={t('auth.checkingSession')} />
       </div>
     )
   }

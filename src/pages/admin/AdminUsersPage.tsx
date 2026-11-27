@@ -1,225 +1,240 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { Home, RefreshCw, Users } from 'lucide-react'
 import { getAdminUsers, grantShelterRole } from '../../api/admin'
 import { getErrorMessage } from '../../api/client'
-import { Alert, Button, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
 import {
+  Button,
+  CellStack,
+  ConfirmDialog,
+  DataTable,
   EmptyState,
+  ErrorState,
+  Field,
   FilterBar,
+  PageHeader,
   Pagination,
-  TableWrapper,
-  Td,
-  Th,
+  RoleBadge,
+  SearchInput,
+  Select,
+  StatusBadge,
   formatDate,
-} from '../../components/portal'
-import type { UserRole } from '../../types/api'
+  useToast,
+  type Column,
+} from '../../components/ui'
+import { useDebouncedValue } from '../../hooks/useDebouncedValue'
+import type { UserResponse, UserRole } from '../../types/api'
 
-const roleLabels: Record<UserRole, string> = {
-  User: 'მომხმარებელი',
-  PetOwner: 'ცხოველის მფლობელი',
-  Veterinarian: 'ვეტერინარი',
-  Shelter: 'თავშესაფარი',
-  Admin: 'ადმინისტრატორი',
-}
-
-const roleTones: Record<UserRole, string> = {
-  User: 'bg-stone-100 text-stone-700',
-  PetOwner: 'bg-sky-100 text-sky-800',
-  Veterinarian: 'bg-amber-100 text-amber-800',
-  Shelter: 'bg-brand-100 text-brand-800',
-  Admin: 'bg-red-100 text-red-800',
-}
+const ROLES: UserRole[] = ['User', 'PetOwner', 'Veterinarian', 'Shelter', 'Admin']
+const PAGE_SIZE = 15
 
 export function AdminUsersPage() {
+  const { t } = useTranslation()
+  const toast = useToast()
   const queryClient = useQueryClient()
+
   const [search, setSearch] = useState('')
   const [role, setRole] = useState<UserRole | ''>('')
-  const [applied, setApplied] = useState({ search: '', role: '' as UserRole | '' })
   const [page, setPage] = useState(1)
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [grantTarget, setGrantTarget] = useState<UserResponse | null>(null)
+
+  // Typing in the search box filters as you go rather than needing a submit.
+  const debouncedSearch = useDebouncedValue(search.trim(), 350)
 
   const query = useQuery({
-    queryKey: ['admin', 'users', applied, page],
-    queryFn: () =>
-      getAdminUsers({
-        search: applied.search,
-        role: applied.role,
-        page,
-        pageSize: 15,
-      }),
+    queryKey: ['admin', 'users', { search: debouncedSearch, role, page }],
+    queryFn: () => getAdminUsers({ search: debouncedSearch, role, page, pageSize: PAGE_SIZE }),
   })
 
   const grantMutation = useMutation({
     mutationFn: grantShelterRole,
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'მომხმარებელს თავშესაფრის როლი მიენიჭა.' })
+      toast.success(t('admin.users.grantShelterSuccess'))
+      setGrantTarget(null)
       await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => toast.error(getErrorMessage(error)),
   })
 
-  function applyFilters(event: FormEvent) {
-    event.preventDefault()
-    setPage(1)
-    setApplied({ search: search.trim(), role })
+  function resetToFirstPage<T>(setter: (value: T) => void) {
+    return (value: T) => {
+      setPage(1)
+      setter(value)
+    }
   }
 
-  function resetFilters() {
-    setSearch('')
-    setRole('')
-    setPage(1)
-    setApplied({ search: '', role: '' })
-  }
+  const columns: Array<Column<UserResponse>> = [
+    {
+      key: 'name',
+      header: t('admin.users.columnUser'),
+      sortValue: (user) => `${user.lastName} ${user.firstName}`,
+      cell: (user) => (
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-2xs font-bold text-fg-muted">
+            {user.firstName.charAt(0)}
+            {user.lastName.charAt(0)}
+          </span>
+          <CellStack
+            primary={`${user.firstName} ${user.lastName}`}
+            secondary={`${t('common.id')} ${user.id} · ${user.personalId}`}
+          />
+        </div>
+      ),
+    },
+    {
+      key: 'role',
+      header: t('common.role'),
+      sortValue: (user) => user.role,
+      cell: (user) => <RoleBadge role={user.role} />,
+    },
+    {
+      key: 'email',
+      header: t('common.email'),
+      sortValue: (user) => user.email,
+      hideBelow: 'md',
+      cell: (user) => (
+        <CellStack
+          primary={user.email}
+          secondary={
+            <span className={user.isEmailVerified ? 'text-success' : 'text-warning'}>
+              {user.isEmailVerified ? t('admin.users.verified') : t('admin.users.unverified')}
+            </span>
+          }
+        />
+      ),
+    },
+    {
+      key: 'phone',
+      header: t('common.phone'),
+      hideBelow: 'lg',
+      cell: (user) => <CellStack primary={user.phoneNumber || '—'} secondary={user.address || '—'} />,
+    },
+    {
+      key: 'createdAt',
+      header: t('common.createdAt'),
+      sortValue: (user) => user.createdAt,
+      hideBelow: 'sm',
+      align: 'end',
+      cell: (user) => <span className="tabular-nums">{formatDate(user.createdAt)}</span>,
+    },
+  ]
 
   return (
     <div>
       <PageHeader
-        title="მომხმარებლები"
-        description="მოძებნე ანგარიშები, ნახე როლები და მიანიჭე თავშესაფრის როლი."
+        title={t('admin.users.title')}
+        description={t('admin.users.description')}
         action={
-          <Button variant="secondary" onClick={() => void query.refetch()}>
-            განახლება
+          <Button
+            variant="secondary"
+            icon={<RefreshCw />}
+            loading={query.isRefetching}
+            onClick={() => void query.refetch()}
+          >
+            {t('common.refresh')}
           </Button>
         }
       />
 
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
-
       <FilterBar>
-        <form className="flex flex-1 flex-wrap items-end gap-3" onSubmit={applyFilters}>
-          <div className="min-w-56 flex-1">
-            <Field label="ძებნა" htmlFor="user-search">
-              <input
-                id="user-search"
-                className={inputClass}
-                placeholder="სახელი, ელფოსტა, პირადი ნომერი, ტელეფონი"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </Field>
-          </div>
-          <div className="w-52">
-            <Field label="როლი" htmlFor="user-role">
-              <select
-                id="user-role"
-                className={inputClass}
-                value={role}
-                onChange={(event) => setRole(event.target.value as UserRole | '')}
-              >
-                <option value="">ყველა როლი</option>
-                {Object.entries(roleLabels).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
-          <Button type="submit">ძებნა</Button>
-          <Button type="button" variant="ghost" onClick={resetFilters}>
-            გასუფთავება
-          </Button>
-        </form>
+        <Field label={t('common.search')} htmlFor="user-search" className="min-w-56 flex-1">
+          <SearchInput
+            id="user-search"
+            value={search}
+            onValueChange={resetToFirstPage(setSearch)}
+            placeholder={t('admin.users.searchPlaceholder')}
+            clearLabel={t('common.clear')}
+          />
+        </Field>
+        <Field label={t('admin.users.roleFilter')} htmlFor="user-role" className="w-full sm:w-48">
+          <Select
+            id="user-role"
+            value={role}
+            onChange={(event) =>
+              resetToFirstPage(setRole)(event.target.value as UserRole | '')
+            }
+          >
+            <option value="">{t('admin.users.allRoles')}</option>
+            {ROLES.map((value) => (
+              <option key={value} value={value}>
+                {t(`role.${value}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
       </FilterBar>
 
-      {query.isLoading && <Spinner label="მომხმარებლები იტვირთება…" />}
-
-      {query.isError && (
-        <Alert title="მომხმარებლები ვერ ჩაიტვირთა">
-          <p>{getErrorMessage(query.error)}</p>
-          <Button variant="secondary" className="mt-3" onClick={() => void query.refetch()}>
-            ხელახლა ცდა
-          </Button>
-        </Alert>
-      )}
-
-      {query.data && query.data.items.length === 0 && (
-        <EmptyState title="მომხმარებლები ვერ მოიძებნა">
-          შეცვალე ძებნის პარამეტრები ან გაასუფთავე ფილტრები.
-        </EmptyState>
-      )}
-
-      {query.data && query.data.items.length > 0 && (
+      {query.isError ? (
+        <ErrorState
+          title={t('admin.users.loadError')}
+          message={getErrorMessage(query.error)}
+          action={
+            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
+              {t('common.retry')}
+            </Button>
+          }
+        />
+      ) : (
         <>
-          <TableWrapper>
-            <thead>
-              <tr>
-                <Th>მომხმარებელი</Th>
-                <Th>როლი</Th>
-                <Th>კონტაქტი</Th>
-                <Th>ელფოსტა</Th>
-                <Th>რეგისტრაცია</Th>
-                <Th className="text-right">მოქმედება</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {query.data.items.map((user) => (
-                <tr key={user.id} className="hover:bg-stone-50/70">
-                  <Td>
-                    <div className="font-semibold text-stone-900">
-                      {user.firstName} {user.lastName}
-                    </div>
-                    <div className="mt-0.5 text-xs text-stone-500">
-                      ID {user.id} · {user.personalId}
-                    </div>
-                  </Td>
-                  <Td>
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${roleTones[user.role] ?? 'bg-stone-100 text-stone-700'}`}
-                    >
-                      {roleLabels[user.role] ?? user.role}
-                    </span>
-                  </Td>
-                  <Td>
-                    <div>{user.phoneNumber || '—'}</div>
-                    <div className="text-xs text-stone-500">{user.address || '—'}</div>
-                  </Td>
-                  <Td>
-                    <div>{user.email}</div>
-                    <div className="text-xs text-stone-500">
-                      {user.isEmailVerified ? 'დადასტურებული' : 'დაუდასტურებელი'}
-                    </div>
-                  </Td>
-                  <Td>{formatDate(user.createdAt)}</Td>
-                  <Td className="text-right">
-                    {user.role === 'User' || user.role === 'PetOwner' ? (
-                      <Button
-                        className="px-3 py-1.5 text-xs"
-                        loading={grantMutation.isPending}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `${user.firstName} ${user.lastName}-ს მიენიჭოს თავშესაფრის როლი?`,
-                            )
-                          ) {
-                            grantMutation.mutate(user.id)
-                          }
-                        }}
-                      >
-                        თავშესაფრად
-                      </Button>
-                    ) : user.role === 'Shelter' ? (
-                      <span className="text-xs font-medium text-brand-700">თავშესაფარი</span>
-                    ) : (
-                      <span className="text-xs text-stone-400">—</span>
-                    )}
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </TableWrapper>
-          <Pagination
-            page={query.data.page}
-            totalPages={query.data.totalPages}
-            totalCount={query.data.totalCount}
-            onPageChange={setPage}
+          <DataTable
+            caption={t('admin.users.title')}
+            columns={columns}
+            rows={query.data?.items}
+            rowKey={(user) => user.id}
+            loading={query.isLoading}
+            skeletonRows={PAGE_SIZE}
+            empty={
+              <EmptyState
+                icon={<Users />}
+                title={t('admin.users.empty')}
+                description={t('admin.users.emptyHint')}
+              />
+            }
+            rowActions={(user) =>
+              user.role === 'User' || user.role === 'PetOwner' ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Home />}
+                  onClick={() => setGrantTarget(user)}
+                >
+                  {t('admin.users.grantShelter')}
+                </Button>
+              ) : user.role === 'Shelter' ? (
+                <StatusBadge status="Approved" />
+              ) : (
+                <span className="text-xs text-fg-subtle">—</span>
+              )
+            }
           />
+
+          {query.data && (
+            <Pagination
+              page={query.data.page}
+              totalPages={query.data.totalPages}
+              totalCount={query.data.totalCount}
+              onPageChange={setPage}
+            />
+          )}
         </>
       )}
+
+      <ConfirmDialog
+        open={grantTarget !== null}
+        onClose={() => setGrantTarget(null)}
+        onConfirm={() => grantTarget && grantMutation.mutate(grantTarget.id)}
+        title={t('admin.users.grantShelter')}
+        description={
+          grantTarget
+            ? t('admin.users.grantShelterConfirm', {
+                name: `${grantTarget.firstName} ${grantTarget.lastName}`,
+              })
+            : undefined
+        }
+        confirmLabel={t('admin.users.grantShelter')}
+        loading={grantMutation.isPending}
+      />
     </div>
   )
 }

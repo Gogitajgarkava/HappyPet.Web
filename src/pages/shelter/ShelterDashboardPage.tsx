@@ -44,9 +44,9 @@ export function ShelterDashboardPage() {
       />
 
       {!shelter && (
-        <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
-          <h2 className="font-bold text-amber-900">პროფილი ჯერ არ არის შევსებული</h2>
-          <p className="mt-1 text-sm text-amber-800">
+        <div className="mb-5 rounded-2xl border border-warning-line bg-warning-bg p-5">
+          <h2 className="font-bold text-warning">პროფილი ჯერ არ არის შევსებული</h2>
+          <p className="mt-1 text-sm text-warning">
             განცხადებების გამოქვეყნებამდე შეავსე თავშესაფრის ორგანიზაციის პროფილი. ვერიფიკაციას
             ადმინისტრატორი ახდენს.
           </p>
@@ -62,13 +62,13 @@ export function ShelterDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="სულ განცხადება" value={stats.totalListings} icon="📋" />
         <StatCard label="აქტიური" value={stats.activeListings} icon="🟢" />
-        <StatCard label="შეჩერებული" value={stats.pausedListings} tone="amber" icon="⏸️" />
+        <StatCard label="შეჩერებული" value={stats.pausedListings} tone="warning" icon="⏸️" />
         <StatCard label="გაშვილებული" value={stats.adoptedListings} icon="🏡" />
       </div>
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="სულ განაცხადი" value={stats.totalApplications} tone="stone" icon="📨" />
-        <StatCard label="მოლოდინში" value={stats.pendingApplications} tone="amber" icon="⏳" />
+        <StatCard label="სულ განაცხადი" value={stats.totalApplications} tone="neutral" icon="📨" />
+        <StatCard label="მოლოდინში" value={stats.pendingApplications} tone="warning" icon="⏳" />
         <StatCard label="დადასტურებული" value={stats.approvedApplications} icon="✅" />
         <StatCard label="დასრულებული ადოპცია" value={stats.completedAdoptions} icon="❤️" />
       </div>
@@ -76,8 +76,8 @@ export function ShelterDashboardPage() {
       <div className="mt-6 grid gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-bold text-stone-900">ბოლო განცხადებები</h2>
-            <Link to="/shelter/listings" className="text-sm font-semibold text-brand-700 hover:underline">
+            <h2 className="text-lg font-bold text-fg">ბოლო განცხადებები</h2>
+            <Link to="/shelter/listings" className="text-sm font-semibold text-brand hover:underline">
               ყველა
             </Link>
           </div>
@@ -86,11 +86,11 @@ export function ShelterDashboardPage() {
             {listings.data?.items.map((listing) => (
               <div
                 key={listing.id}
-                className="flex items-center justify-between gap-3 rounded-xl bg-stone-50 px-3 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5"
               >
                 <div>
-                  <p className="text-sm font-semibold text-stone-900">{listing.petName}</p>
-                  <p className="text-xs text-stone-500">
+                  <p className="text-sm font-semibold text-fg">{listing.petName}</p>
+                  <p className="text-xs text-fg-muted">
                     {listing.city} · {formatDate(listing.createdAt)}
                   </p>
                 </div>
@@ -98,7 +98,7 @@ export function ShelterDashboardPage() {
                   <StatusBadge status={listing.status} />
                   <Link
                     to={`/shelter/listings/${listing.id}/applications`}
-                    className="text-xs font-semibold text-brand-700 hover:underline"
+                    className="text-xs font-semibold text-brand hover:underline"
                   >
                     განაცხადები
                   </Link>
@@ -106,7 +106,7 @@ export function ShelterDashboardPage() {
               </div>
             ))}
             {listings.data?.items.length === 0 && (
-              <p className="rounded-xl bg-stone-50 px-3 py-8 text-center text-sm text-stone-500">
+              <p className="rounded-xl bg-surface-2 px-3 py-8 text-center text-sm text-fg-muted">
                 ჯერ განცხადება არ გაქვს.
               </p>
             )}
@@ -114,33 +114,33 @@ export function ShelterDashboardPage() {
         </Card>
 
         <Card>
-          <h2 className="text-lg font-bold text-stone-900">ორგანიზაცია</h2>
+          <h2 className="text-lg font-bold text-fg">ორგანიზაცია</h2>
           {shelter ? (
             <div className="mt-3 space-y-2 text-sm">
-              <p className="font-semibold text-stone-900">{shelter.organizationName}</p>
-              <p className="text-stone-600">
+              <p className="font-semibold text-fg">{shelter.organizationName}</p>
+              <p className="text-fg-muted">
                 {shelter.city}
                 {shelter.address ? ` · ${shelter.address}` : ''}
               </p>
-              <p className="text-stone-600">{shelter.phoneNumber}</p>
+              <p className="text-fg-muted">{shelter.phoneNumber}</p>
               <span
                 className={
                   shelter.isVerified
-                    ? 'inline-flex rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-800'
-                    : 'inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800'
+                    ? 'inline-flex rounded-full bg-brand-subtle px-2.5 py-1 text-xs font-semibold text-brand-subtle-fg'
+                    : 'inline-flex rounded-full bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning'
                 }
               >
                 {shelter.isVerified ? 'ვერიფიცირებული' : 'ვერიფიკაცია მოლოდინში'}
               </span>
               <Link
                 to="/shelter/profile"
-                className="mt-2 block text-sm font-semibold text-brand-700 hover:underline"
+                className="mt-2 block text-sm font-semibold text-brand hover:underline"
               >
                 პროფილის რედაქტირება →
               </Link>
             </div>
           ) : (
-            <p className="mt-2 text-sm text-stone-600">
+            <p className="mt-2 text-sm text-fg-muted">
               პროფილი არ არის შევსებული. შეავსე ორგანიზაციის მონაცემები.
             </p>
           )}

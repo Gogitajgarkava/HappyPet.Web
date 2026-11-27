@@ -51,7 +51,7 @@ export function ShelterListingsPage() {
   const [createForm, setCreateForm] = useState<CreateAdoptionListingRequest>(emptyCreate)
   const [feeInput, setFeeInput] = useState('')
   const [edit, setEdit] = useState<EditState | null>(null)
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
 
   const listings = useQuery({
     queryKey: ['shelter', 'listings', status, page],
@@ -86,7 +86,7 @@ export function ShelterListingsPage() {
       setFeeInput('')
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const updateMutation = useMutation({
@@ -104,7 +104,7 @@ export function ShelterListingsPage() {
       setEdit(null)
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const actionMutation = useMutation({
@@ -117,17 +117,17 @@ export function ShelterListingsPage() {
       setMessage({ tone: 'success', text: 'სტატუსი განახლდა.' })
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   function submitCreate(event: FormEvent) {
     event.preventDefault()
     if (!createForm.petId) {
-      setMessage({ tone: 'error', text: 'აირჩიე ცხოველი.' })
+      setMessage({ tone: 'danger', text: 'აირჩიე ცხოველი.' })
       return
     }
     if (!createForm.city.trim()) {
-      setMessage({ tone: 'error', text: 'ქალაქი სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: 'ქალაქი სავალდებულოა.' })
       return
     }
     createMutation.mutate()
@@ -137,7 +137,7 @@ export function ShelterListingsPage() {
     event.preventDefault()
     if (!edit) return
     if (!edit.city.trim()) {
-      setMessage({ tone: 'error', text: 'ქალაქი სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: 'ქალაქი სავალდებულოა.' })
       return
     }
     updateMutation.mutate()
@@ -163,15 +163,15 @@ export function ShelterListingsPage() {
 
       {showCreate && (
         <Card className="mb-5">
-          <h2 className="text-lg font-bold text-stone-900">ახალი ადოპციის განცხადება</h2>
-          <p className="mt-1 text-sm text-stone-600">
+          <h2 className="text-lg font-bold text-fg">ახალი ადოპციის განცხადება</h2>
+          <p className="mt-1 text-sm text-fg-muted">
             განცხადება იქმნება თავშესაფრის ანგარიშზე რეგისტრირებული ცხოველისთვის.
           </p>
 
           {pets.isLoading && <Spinner label="ცხოველები იტვირთება…" />}
           {pets.isError && (
             <div className="mt-3">
-              <Alert tone="error">{getErrorMessage(pets.error)}</Alert>
+              <Alert tone="danger">{getErrorMessage(pets.error)}</Alert>
             </div>
           )}
           {pets.data && pets.data.items.length === 0 && (
@@ -225,10 +225,10 @@ export function ShelterListingsPage() {
                   placeholder="0"
                 />
               </Field>
-              <label className="flex items-center gap-2 self-end text-sm font-medium text-stone-700">
+              <label className="flex items-center gap-2 self-end text-sm font-medium text-fg-muted">
                 <input
                   type="checkbox"
-                  className="size-4 rounded border-stone-300 text-brand-600"
+                  className="size-4 rounded border-line-strong text-brand"
                   checked={createForm.isUrgent}
                   onChange={(event) =>
                     setCreateForm((current) => ({ ...current, isUrgent: event.target.checked }))
@@ -315,24 +315,24 @@ export function ShelterListingsPage() {
             <tbody>
               {listings.data.items.map((listing) => (
                 <Fragment key={listing.id}>
-                  <tr className="hover:bg-stone-50/70">
+                  <tr className="hover:bg-surface-2">
                     <Td>
-                      <div className="font-semibold text-stone-900">{listing.petName}</div>
-                      <div className="text-xs text-stone-500">
+                      <div className="font-semibold text-fg">{listing.petName}</div>
+                      <div className="text-xs text-fg-muted">
                         {listing.species}
                         {listing.breed ? ` · ${listing.breed}` : ''}
                       </div>
-                      <div className="text-xs text-stone-500">
+                      <div className="text-xs text-fg-muted">
                         ID {listing.id} · ცხოველი #{listing.petId}
                       </div>
                     </Td>
                     <Td>
                       <div>{listing.city}</div>
-                      <div className="text-xs text-stone-500">
+                      <div className="text-xs text-fg-muted">
                         {formatMoney(listing.adoptionFee, listing.currency)}
                       </div>
                       {listing.isUrgent && (
-                        <div className="text-xs font-semibold text-amber-700">სასწრაფო</div>
+                        <div className="text-xs font-semibold text-warning">სასწრაფო</div>
                       )}
                     </Td>
                     <Td>
@@ -341,7 +341,7 @@ export function ShelterListingsPage() {
                     <Td>
                       <div className="text-xs">{formatDate(listing.publishedAt)}</div>
                       {listing.closedAt && (
-                        <div className="text-xs text-stone-500">
+                        <div className="text-xs text-fg-muted">
                           დახურვა: {formatDate(listing.closedAt)}
                         </div>
                       )}
@@ -350,7 +350,7 @@ export function ShelterListingsPage() {
                       <div className="flex flex-wrap justify-end gap-1.5">
                         <Link
                           to={`/shelter/listings/${listing.id}/applications`}
-                          className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                          className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-2"
                         >
                           განაცხადები
                         </Link>
@@ -410,7 +410,7 @@ export function ShelterListingsPage() {
 
                   {edit?.id === listing.id && (
                     <tr>
-                      <td colSpan={5} className="border-b border-stone-200 bg-stone-50 px-4 py-4">
+                      <td colSpan={5} className="border-b border-line bg-surface-2 px-4 py-4">
                         <form className="flex flex-wrap items-end gap-3" onSubmit={submitEdit}>
                           <div className="w-40">
                             <Field label="ქალაქი *" htmlFor={`edit-city-${listing.id}`}>
@@ -459,10 +459,10 @@ export function ShelterListingsPage() {
                               />
                             </Field>
                           </div>
-                          <label className="flex items-center gap-2 pb-2 text-sm font-medium text-stone-700">
+                          <label className="flex items-center gap-2 pb-2 text-sm font-medium text-fg-muted">
                             <input
                               type="checkbox"
-                              className="size-4 rounded border-stone-300 text-brand-600"
+                              className="size-4 rounded border-line-strong text-brand"
                               checked={edit.isUrgent}
                               onChange={(event) =>
                                 setEdit((current) =>

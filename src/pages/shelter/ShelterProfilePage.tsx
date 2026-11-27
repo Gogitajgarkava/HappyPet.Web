@@ -20,7 +20,7 @@ const emptyForm: UpdateShelterProfileRequest = {
 export function ShelterProfilePage() {
   const queryClient = useQueryClient()
   const [form, setForm] = useState<UpdateShelterProfileRequest>(emptyForm)
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
 
   const query = useQuery({
     queryKey: ['shelter', 'profile'],
@@ -52,7 +52,7 @@ export function ShelterProfilePage() {
         queryClient.invalidateQueries({ queryKey: ['shelter', 'dashboard'] }),
       ])
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   function update<K extends keyof UpdateShelterProfileRequest>(
@@ -66,7 +66,7 @@ export function ShelterProfilePage() {
     event.preventDefault()
     if (!form.organizationName.trim() || !form.city.trim() || !form.phoneNumber.trim()) {
       setMessage({
-        tone: 'error',
+        tone: 'danger',
         text: 'ორგანიზაციის სახელი, ქალაქი და ტელეფონი სავალდებულოა.',
       })
       return
@@ -122,19 +122,19 @@ export function ShelterProfilePage() {
       )}
 
       {query.data && (
-        <div className="mb-4 rounded-2xl border border-stone-200 bg-white p-4 text-sm">
+        <div className="mb-4 rounded-2xl border border-line bg-surface p-4 text-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold text-stone-800">ვერიფიკაციის სტატუსი:</span>
+            <span className="font-semibold text-fg">ვერიფიკაციის სტატუსი:</span>
             <span
               className={
                 query.data.isVerified
-                  ? 'rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-800'
-                  : 'rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800'
+                  ? 'rounded-full bg-brand-subtle px-2.5 py-1 text-xs font-semibold text-brand-subtle-fg'
+                  : 'rounded-full bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning'
               }
             >
               {query.data.isVerified ? 'ვერიფიცირებული' : 'მოლოდინში'}
             </span>
-            <span className="text-stone-500">
+            <span className="text-fg-muted">
               ID {query.data.id} · მომხმარებელი #{query.data.userId}
             </span>
           </div>
@@ -217,10 +217,10 @@ export function ShelterProfilePage() {
               />
             </Field>
           </div>
-          <label className="flex items-center gap-2 text-sm font-medium text-stone-700 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm font-medium text-fg-muted sm:col-span-2">
             <input
               type="checkbox"
-              className="size-4 rounded border-stone-300 text-brand-600 focus:ring-brand-500"
+              className="size-4 rounded border-line-strong text-brand focus:ring-brand"
               checked={Boolean(form.isAcceptingApplications)}
               onChange={(event) => update('isAcceptingApplications', event.target.checked)}
             />

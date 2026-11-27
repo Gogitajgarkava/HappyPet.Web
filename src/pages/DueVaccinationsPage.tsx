@@ -22,7 +22,7 @@ export function DueVaccinationsPage() {
         action={
           <Link
             to="/reminders"
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
+            className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
           >
             შეხსენებები
           </Link>
@@ -74,23 +74,23 @@ export function DueVaccinationsPage() {
           </thead>
           <tbody>
             {due.data.map((vaccination) => (
-              <tr key={vaccination.id} className="hover:bg-stone-50/70">
+              <tr key={vaccination.id} className="hover:bg-surface-2">
                 <Td>
-                  <div className="font-semibold text-stone-900">{vaccination.petName}</div>
-                  <div className="text-xs text-stone-500">#{vaccination.petId}</div>
+                  <div className="font-semibold text-fg">{vaccination.petName}</div>
+                  <div className="text-xs text-fg-muted">#{vaccination.petId}</div>
                 </Td>
                 <Td>
                   <div>{vaccination.vaccineName}</div>
-                  <div className="text-xs text-stone-500">{vaccination.disease || ''}</div>
+                  <div className="text-xs text-fg-muted">{vaccination.disease || ''}</div>
                 </Td>
                 <Td>{formatDate(vaccination.nextDueAt)}</Td>
                 <Td>
                   {vaccination.isOverdue ? (
-                    <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-800">
+                    <span className="rounded-full bg-danger-bg px-2.5 py-1 text-xs font-semibold text-danger">
                       ვადაგასული {Math.abs(vaccination.daysUntilDue ?? 0)} დღით
                     </span>
                   ) : (
-                    <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                    <span className="rounded-full bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning">
                       {vaccination.daysUntilDue} დღე
                     </span>
                   )}
@@ -98,7 +98,7 @@ export function DueVaccinationsPage() {
                 <Td className="text-right">
                   <Link
                     to={`/pets/${vaccination.petId}/vaccinations`}
-                    className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                    className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-2"
                   >
                     ვაქცინაციები
                   </Link>

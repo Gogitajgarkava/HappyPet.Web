@@ -52,7 +52,7 @@ export function PetVaccinationsPage() {
   const [editing, setEditing] = useState<VaccinationResponse | null>(null)
   const [form, setForm] = useState<CreateVaccinationRequest>(emptyForm)
   const [reminderPage, setReminderPage] = useState(1)
-  const [message, setMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(
+  const [message, setMessage] = useState<{ tone: 'success' | 'danger' | 'info'; text: string } | null>(
     null,
   )
 
@@ -98,7 +98,7 @@ export function PetVaccinationsPage() {
       closeForm()
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const deleteMutation = useMutation({
@@ -107,7 +107,7 @@ export function PetVaccinationsPage() {
       setMessage({ tone: 'success', text: 'ჩანაწერი წაიშალა.' })
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const importMutation = useMutation({
@@ -119,7 +119,7 @@ export function PetVaccinationsPage() {
       })
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   function update<K extends keyof CreateVaccinationRequest>(
@@ -163,11 +163,11 @@ export function PetVaccinationsPage() {
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!form.vaccineName.trim()) {
-      setMessage({ tone: 'error', text: 'ვაქცინის დასახელება სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: 'ვაქცინის დასახელება სავალდებულოა.' })
       return
     }
     if (!form.vaccinatedAt) {
-      setMessage({ tone: 'error', text: 'ვაქცინაციის თარიღი სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: 'ვაქცინაციის თარიღი სავალდებულოა.' })
       return
     }
     saveMutation.mutate()
@@ -194,7 +194,7 @@ export function PetVaccinationsPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to={`/pets/${pet.id}`}
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
+              className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
             >
               პროფილი
             </Link>
@@ -213,7 +213,7 @@ export function PetVaccinationsPage() {
 
       {showForm && (
         <Card className="mb-5">
-          <h2 className="text-lg font-bold text-stone-900">
+          <h2 className="text-lg font-bold text-fg">
             {editing ? 'ვაქცინაციის რედაქტირება' : 'ახალი ვაქცინაცია'}
           </h2>
           <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={submit}>
@@ -349,7 +349,7 @@ export function PetVaccinationsPage() {
       )}
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-stone-900">ვაქცინაციის ისტორია</h2>
+        <h2 className="text-lg font-bold text-fg">ვაქცინაციის ისტორია</h2>
         <Button
           variant="secondary"
           loading={importMutation.isPending}
@@ -386,46 +386,46 @@ export function PetVaccinationsPage() {
           </thead>
           <tbody>
             {vaccinations.data.map((vaccination) => (
-              <tr key={vaccination.id} className="hover:bg-stone-50/70">
+              <tr key={vaccination.id} className="hover:bg-surface-2">
                 <Td>
-                  <div className="font-semibold text-stone-900">{vaccination.vaccineName}</div>
-                  <div className="text-xs text-stone-500">
+                  <div className="font-semibold text-fg">{vaccination.vaccineName}</div>
+                  <div className="text-xs text-fg-muted">
                     {vaccination.disease || '—'}
                     {vaccination.manufacturer ? ` · ${vaccination.manufacturer}` : ''}
                   </div>
                   {vaccination.airsVaccinationId && (
-                    <div className="text-xs text-sky-700">AIRS</div>
+                    <div className="text-xs text-info">AIRS</div>
                   )}
                 </Td>
                 <Td>
                   <div>გაკეთდა: {formatDate(vaccination.vaccinatedAt)}</div>
-                  <div className="text-xs text-stone-500">
+                  <div className="text-xs text-fg-muted">
                     შემდეგი: {formatDate(vaccination.nextDueAt)}
                   </div>
                 </Td>
                 <Td>
                   {vaccination.nextDueAt ? (
                     vaccination.isOverdue ? (
-                      <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-800">
+                      <span className="rounded-full bg-danger-bg px-2.5 py-1 text-xs font-semibold text-danger">
                         ვადაგასული
                       </span>
                     ) : (
-                      <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-800">
+                      <span className="rounded-full bg-brand-subtle px-2.5 py-1 text-xs font-semibold text-brand-subtle-fg">
                         მოქმედი
                       </span>
                     )
                   ) : (
-                    <span className="text-xs text-stone-500">—</span>
+                    <span className="text-xs text-fg-muted">—</span>
                   )}
                   {vaccination.daysUntilDue !== null && (
-                    <div className="mt-1 text-xs text-stone-500">
+                    <div className="mt-1 text-xs text-fg-muted">
                       {vaccination.daysUntilDue} დღე
                     </div>
                   )}
                 </Td>
                 <Td>
                   <div>{vaccination.veterinarianName || '—'}</div>
-                  <div className="text-xs text-stone-500">{vaccination.clinicName || ''}</div>
+                  <div className="text-xs text-fg-muted">{vaccination.clinicName || ''}</div>
                 </Td>
                 <Td className="text-right">
                   <div className="flex flex-wrap justify-end gap-1.5">
@@ -457,8 +457,8 @@ export function PetVaccinationsPage() {
       )}
 
       <div className="mt-8">
-        <h2 className="text-lg font-bold text-stone-900">შეხსენებები</h2>
-        <p className="mt-1 text-sm text-stone-600">
+        <h2 className="text-lg font-bold text-fg">შეხსენებები</h2>
+        <p className="mt-1 text-sm text-fg-muted">
           ვაქცინაციის ვადებზე ავტომატურად შექმნილი ელ-ფოსტის შეხსენებები.
         </p>
 
@@ -501,7 +501,7 @@ export function PetVaccinationsPage() {
                     <Td>
                       {formatDateTime(reminder.sentAt)}
                       {reminder.lastError && (
-                        <div className="text-xs text-red-600">{reminder.lastError}</div>
+                        <div className="text-xs text-danger">{reminder.lastError}</div>
                       )}
                     </Td>
                   </tr>

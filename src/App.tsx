@@ -1,4 +1,6 @@
+import { Fragment, type ReactNode } from 'react'
 import { Route, Routes } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { RoleRoute } from './components/RoleRoute'
@@ -40,7 +42,28 @@ import { ShelterProfilePage } from './pages/shelter/ShelterProfilePage'
 import { ShelterListingsPage } from './pages/shelter/ShelterListingsPage'
 import { ShelterListingApplicationsPage } from './pages/shelter/ShelterListingApplicationsPage'
 
+/**
+ * Remounts the tree when the language changes. Most text comes from
+ * `useTranslation`, which re-renders on its own, but a few helpers read i18n
+ * outside React (pet labels, date and currency formatting). Keying on the
+ * language keeps those correct without threading a hook through every page.
+ */
+function LocaleBoundary({ children }: { children: ReactNode }) {
+  const { i18n } = useTranslation()
+  // A keyed Fragment remounts without adding a DOM node that would break the
+  // page's flex column.
+  return <Fragment key={i18n.resolvedLanguage ?? 'ka'}>{children}</Fragment>
+}
+
 export default function App() {
+  return (
+    <LocaleBoundary>
+      <AppRoutes />
+    </LocaleBoundary>
+  )
+}
+
+function AppRoutes() {
   return (
     <Routes>
       <Route element={<Layout />}>

@@ -1,11 +1,16 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { KeyRound } from 'lucide-react'
 import { forgotPassword, resetPassword } from '../api/auth'
 import { getErrorMessage } from '../api/client'
-import { Alert, Button, Card, Field, inputClass } from '../components/ui'
+import { Alert, Button, Field, Input, cn } from '../components/ui'
+import { AuthShell, AuthLink, otpInputClass } from '../components/AuthShell'
 
 export function ForgotPasswordPage() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
+
   const [step, setStep] = useState<'request' | 'reset'>('request')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
@@ -22,7 +27,7 @@ export function ForgotPasswordPage() {
     try {
       await forgotPassword(email.trim())
       setStep('reset')
-      setNotice('თუ ანგარიში არსებობს, პაროლის აღდგენის კოდი გაიგზავნა ელ-ფოსტაზე.')
+      setNotice(t('auth.resetCodeSent'))
     } catch (err) {
       setError(getErrorMessage(err))
     } finally {
@@ -33,7 +38,7 @@ export function ForgotPasswordPage() {
   async function handleReset(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (password !== confirmPassword) {
-      setError('პაროლები არ ემთხვევა.')
+      setError(t('validation.passwordMismatch'))
       return
     }
     setPending(true)
@@ -49,87 +54,96 @@ export function ForgotPasswordPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md py-6">
-      <div className="mb-6 text-center">
-        <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-amber-100 text-2xl">🔑</div>
-        <h1 className="mt-4 text-2xl font-bold tracking-tight text-stone-900">პაროლის აღდგენა</h1>
-        <p className="mt-1 text-sm text-stone-600">
-          {step === 'request'
-            ? 'მიუთითე ელ-ფოსტა და გამოგიგზავნით აღდგენის კოდს.'
-            : 'შეიყვანე კოდი და ახალი პაროლი.'}
-        </p>
-      </div>
+    <AuthShell
+      icon={<KeyRound />}
+      tone="accent"
+      title={t('auth.forgotTitle')}
+      subtitle={
+        step === 'request' ? t('auth.forgotSubtitleRequest') : t('auth.forgotSubtitleReset')
+      }
+      footer={<AuthLink to="/login">{t('auth.backToLogin')}</AuthLink>}
+    >
+      {step === 'request' ? (
+        <form onSubmit={handleRequest} className="space-y-4">
+          {error && (
+            <Alert tone="danger" title={t('auth.sendFailed')}>
+              {error}
+            </Alert>
+          )}
 
-      <Card>
-        {step === 'request' ? (
-          <form onSubmit={handleRequest} className="space-y-4">
-            {error && <Alert title="ვერ გაიგზავნა">{error}</Alert>}
-            <Field label="ელ-ფოსტა" htmlFor="email">
-              <input
-                id="email"
-                type="email"
-                required
-                className={inputClass}
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </Field>
-            <Button type="submit" fullWidth loading={pending}>
-              კოდის გაგზავნა
-            </Button>
-          </form>
-        ) : (
-          <form onSubmit={handleReset} className="space-y-4">
-            {notice && <Alert tone="success">{notice}</Alert>}
-            {error && <Alert title="პაროლი ვერ შეიცვალა">{error}</Alert>}
-            <Field label="კოდი" htmlFor="code" hint="კოდი მოქმედებს 10 წუთი.">
-              <input
-                id="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                required
-                className={`${inputClass} text-center text-xl tracking-[0.4em]`}
-                placeholder="000000"
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-              />
-            </Field>
-            <Field label="ახალი პაროლი" htmlFor="password">
-              <input
-                id="password"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={6}
-                className={inputClass}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </Field>
-            <Field label="გაიმეორე პაროლი" htmlFor="confirmPassword">
-              <input
-                id="confirmPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                className={inputClass}
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-            </Field>
-            <Button type="submit" fullWidth loading={pending} disabled={code.length !== 6}>
-              პაროლის შეცვლა
-            </Button>
-          </form>
-        )}
-      </Card>
+          <Field label={t('auth.emailLabel')} htmlFor="email">
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </Field>
 
-      <p className="mt-5 text-center text-sm text-stone-600">
-        <Link to="/login" className="font-semibold text-brand-700 hover:underline">
-          დაბრუნება შესვლაზე
-        </Link>
-      </p>
-    </div>
+          <Button type="submit" fullWidth size="lg" className="rounded-pill" loading={pending}>
+            {t('auth.sendCode')}
+          </Button>
+        </form>
+      ) : (
+        <form onSubmit={handleReset} className="space-y-4">
+          {notice && <Alert tone="success">{notice}</Alert>}
+          {error && (
+            <Alert tone="danger" title={t('auth.resetFailed')}>
+              {error}
+            </Alert>
+          )}
+
+          <Field label={t('auth.codeLabel')} htmlFor="code" hint={t('auth.codeHint10')}>
+            <Input
+              id="code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              required
+              placeholder="000000"
+              className={cn(otpInputClass)}
+              value={code}
+              onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
+            />
+          </Field>
+
+          <Field label={t('auth.newPassword')} htmlFor="password">
+            <Input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </Field>
+
+          <Field label={t('auth.repeatPassword')} htmlFor="confirmPassword">
+            <Input
+              id="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+            />
+          </Field>
+
+          <Button
+            type="submit"
+            fullWidth
+            size="lg"
+            className="rounded-pill"
+            loading={pending}
+            disabled={code.length !== 6}
+          >
+            {t('auth.changePassword')}
+          </Button>
+        </form>
+      )}
+    </AuthShell>
   )
 }

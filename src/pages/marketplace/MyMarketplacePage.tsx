@@ -22,7 +22,7 @@ import { speciesLabels } from '../../components/public'
 export function MyMarketplacePage() {
   const [page, setPage] = useState(1)
   const queryClient = useQueryClient()
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
 
   const listings = useQuery({
     queryKey: ['marketplace', 'my', page],
@@ -35,7 +35,7 @@ export function MyMarketplacePage() {
       setMessage({ tone: 'success', text: 'განცხადება გაუქმდა.' })
       await queryClient.invalidateQueries({ queryKey: ['marketplace'] })
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   return (
@@ -47,13 +47,13 @@ export function MyMarketplacePage() {
           <div className="flex gap-2">
             <Link
               to="/marketplace"
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
+              className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
             >
               ბაზარი
             </Link>
             <Link
               to="/marketplace/new"
-              className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
+              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-sm hover:bg-brand-hover"
             >
               + ახალი განცხადება
             </Link>
@@ -99,18 +99,18 @@ export function MyMarketplacePage() {
             </thead>
             <tbody>
               {listings.data.items.map((listing) => (
-                <tr key={listing.id} className="hover:bg-stone-50/70">
+                <tr key={listing.id} className="hover:bg-surface-2">
                   <Td>
-                    <div className="font-semibold text-stone-900">{listing.petName}</div>
-                    <div className="text-xs text-stone-500">
+                    <div className="font-semibold text-fg">{listing.petName}</div>
+                    <div className="text-xs text-fg-muted">
                       {speciesLabels[listing.species]}
                       {listing.breed ? ` · ${listing.breed}` : ''}
                     </div>
-                    <div className="text-xs text-stone-500">ID {listing.id}</div>
+                    <div className="text-xs text-fg-muted">ID {listing.id}</div>
                   </Td>
                   <Td>
                     <div>{listing.listingType === 'Sale' ? 'იყიდება' : 'უსასყიდლოდ'}</div>
-                    <div className="text-xs text-stone-500">
+                    <div className="text-xs text-fg-muted">
                       {listing.listingType === 'Sale'
                         ? formatMoney(listing.price, listing.currency)
                         : '—'}
@@ -122,13 +122,13 @@ export function MyMarketplacePage() {
                   </Td>
                   <Td>
                     <div className="text-xs">{formatDate(listing.createdAt)}</div>
-                    <div className="text-xs text-stone-500">{formatDate(listing.expiresAt)}</div>
+                    <div className="text-xs text-fg-muted">{formatDate(listing.expiresAt)}</div>
                   </Td>
                   <Td className="text-right">
                     <div className="flex flex-wrap justify-end gap-1.5">
                       <Link
                         to={`/marketplace/${listing.id}`}
-                        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                        className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-2"
                       >
                         ნახვა
                       </Link>
@@ -136,7 +136,7 @@ export function MyMarketplacePage() {
                         <>
                           <Link
                             to={`/marketplace/${listing.id}/edit`}
-                            className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                            className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-2"
                           >
                             რედაქტირება
                           </Link>

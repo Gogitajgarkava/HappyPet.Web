@@ -33,7 +33,7 @@ export function ShelterListingApplicationsPage() {
   const [page, setPage] = useState(1)
   const [action, setAction] = useState<{ id: number; type: ApplicationAction } | null>(null)
   const [note, setNote] = useState('')
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
 
   const listing = useQuery({
     queryKey: ['shelter', 'listing', listingId],
@@ -64,21 +64,21 @@ export function ShelterListingApplicationsPage() {
         queryClient.invalidateQueries({ queryKey: ['shelter', 'listings'] }),
       ])
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   function submitAction(event: FormEvent) {
     event.preventDefault()
     if (!action) return
     if (action.type === 'reject' && !note.trim()) {
-      setMessage({ tone: 'error', text: 'უარყოფის მიზეზი სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: 'უარყოფის მიზეზი სავალდებულოა.' })
       return
     }
     mutation.mutate({ type: action.type })
   }
 
   if (!Number.isFinite(listingId)) {
-    return <Alert tone="error">განცხადების ID არასწორია.</Alert>
+    return <Alert tone="danger">განცხადების ID არასწორია.</Alert>
   }
 
   return (
@@ -89,7 +89,7 @@ export function ShelterListingApplicationsPage() {
         action={
           <Link
             to="/shelter/listings"
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
+            className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
           >
             ← განცხადებებზე დაბრუნება
           </Link>
@@ -97,15 +97,15 @@ export function ShelterListingApplicationsPage() {
       />
 
       {listing.data && (
-        <div className="mb-4 rounded-2xl border border-stone-200 bg-white p-4 text-sm">
+        <div className="mb-4 rounded-2xl border border-line bg-surface p-4 text-sm">
           <div className="flex flex-wrap items-center gap-3">
             <StatusBadge status={listing.data.status} />
-            <span className="text-stone-600">{listing.data.city}</span>
-            <span className="text-stone-500">გამოქვეყნდა: {formatDate(listing.data.publishedAt)}</span>
-            <span className="text-stone-500">ID {listing.data.id}</span>
+            <span className="text-fg-muted">{listing.data.city}</span>
+            <span className="text-fg-muted">გამოქვეყნდა: {formatDate(listing.data.publishedAt)}</span>
+            <span className="text-fg-muted">ID {listing.data.id}</span>
           </div>
           {listing.data.description && (
-            <p className="mt-2 text-stone-600">{listing.data.description}</p>
+            <p className="mt-2 text-fg-muted">{listing.data.description}</p>
           )}
         </div>
       )}
@@ -174,26 +174,26 @@ export function ShelterListingApplicationsPage() {
             </thead>
             <tbody>
               {applications.data.items.map((application) => (
-                <tr key={application.id} className="hover:bg-stone-50/70">
+                <tr key={application.id} className="hover:bg-surface-2">
                   <Td>
-                    <div className="font-semibold text-stone-900">{application.fullName}</div>
-                    <div className="text-xs text-stone-500">
+                    <div className="font-semibold text-fg">{application.fullName}</div>
+                    <div className="text-xs text-fg-muted">
                       მომხმარებელი #{application.applicantUserId}
                     </div>
                   </Td>
                   <Td>
                     <div>{application.email}</div>
-                    <div className="text-xs text-stone-500">{application.phone}</div>
+                    <div className="text-xs text-fg-muted">{application.phone}</div>
                     {application.address && (
-                      <div className="text-xs text-stone-500">{application.address}</div>
+                      <div className="text-xs text-fg-muted">{application.address}</div>
                     )}
                   </Td>
                   <Td>
-                    <p className="max-w-64 whitespace-pre-line text-xs text-stone-600">
+                    <p className="max-w-64 whitespace-pre-line text-xs text-fg-muted">
                       {application.message || '—'}
                     </p>
                     {application.decisionNote && (
-                      <p className="mt-1 max-w-64 text-xs text-stone-500">
+                      <p className="mt-1 max-w-64 text-xs text-fg-muted">
                         გადაწყვეტილება: {application.decisionNote}
                       </p>
                     )}
@@ -201,7 +201,7 @@ export function ShelterListingApplicationsPage() {
                   <Td>
                     <StatusBadge status={application.status} />
                     {application.reviewedAt && (
-                      <div className="mt-1 text-xs text-stone-500">
+                      <div className="mt-1 text-xs text-fg-muted">
                         {formatDate(application.reviewedAt)}
                       </div>
                     )}
@@ -246,7 +246,7 @@ export function ShelterListingApplicationsPage() {
                         </Button>
                       )}
                       {application.status !== 'Pending' && application.status !== 'Approved' && (
-                        <span className="text-xs text-stone-400">—</span>
+                        <span className="text-xs text-fg-subtle">—</span>
                       )}
                     </div>
                   </Td>
@@ -264,16 +264,16 @@ export function ShelterListingApplicationsPage() {
       )}
 
       {action && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-stone-900/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-5 shadow-xl">
-            <h2 className="text-lg font-bold text-stone-900">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-line bg-surface p-5 shadow-xl">
+            <h2 className="text-lg font-bold text-fg">
               {action.type === 'approve'
                 ? 'განაცხადის დადასტურება'
                 : action.type === 'reject'
                   ? 'განაცხადის უარყოფა'
                   : 'ადოპციის დასრულება'}
             </h2>
-            <p className="mt-1 text-sm text-stone-600">
+            <p className="mt-1 text-sm text-fg-muted">
               {action.type === 'reject'
                 ? 'მიუთითე უარყოფის მიზეზი — ის გამოჩნდება განმცხადებლისთვის.'
                 : 'დამატებითი შენიშვნა არასავალდებულოა.'}

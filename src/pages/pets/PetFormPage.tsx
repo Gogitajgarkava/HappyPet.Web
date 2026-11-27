@@ -89,10 +89,6 @@ export function PetFormPage() {
       setMessage('სახელი სავალდებულოა.')
       return
     }
-    if (!form.microchipNumber.trim()) {
-      setMessage('მიკროჩიპის ნომერი სავალდებულოა.')
-      return
-    }
 
     mutation.mutate({
       ...form,
@@ -113,7 +109,7 @@ export function PetFormPage() {
     return (
       <Alert title="ცხოველი ვერ ჩაიტვირთა">
         <p>{getErrorMessage(petQuery.error)}</p>
-        <Link to="/pets" className="mt-3 inline-flex text-sm font-semibold text-brand-700">
+        <Link to="/pets" className="mt-3 inline-flex text-sm font-semibold text-brand">
           ჩემი ცხოველების სია
         </Link>
       </Alert>
@@ -128,7 +124,7 @@ export function PetFormPage() {
         action={
           <Link
             to={isEdit ? `/pets/${petId}` : '/pets'}
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
+            className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
           >
             უკან
           </Link>
@@ -158,7 +154,6 @@ export function PetFormPage() {
               className={inputClass}
               value={form.microchipNumber}
               onChange={(event) => update('microchipNumber', event.target.value)}
-              required
             />
           </Field>
           <Field label="სახეობა *" htmlFor="pet-species">
@@ -246,10 +241,10 @@ export function PetFormPage() {
             </Field>
           </div>
 
-          <label className="flex items-center gap-2 text-sm font-medium text-stone-700">
+          <label className="flex items-center gap-2 text-sm font-medium text-fg-muted">
             <input
               type="checkbox"
-              className="size-4 rounded border-stone-300 text-brand-600"
+              className="size-4 rounded border-line-strong text-brand"
               checked={form.isSterilized}
               onChange={(event) => update('isSterilized', event.target.checked)}
             />
@@ -266,10 +261,10 @@ export function PetFormPage() {
               />
             </Field>
           )}
-          <label className="flex items-center gap-2 text-sm font-medium text-stone-700 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm font-medium text-fg-muted sm:col-span-2">
             <input
               type="checkbox"
-              className="size-4 rounded border-stone-300 text-brand-600"
+              className="size-4 rounded border-line-strong text-brand"
               checked={Boolean(form.isLost)}
               onChange={(event) => update('isLost', event.target.checked)}
             />
@@ -282,7 +277,7 @@ export function PetFormPage() {
             </Button>
             <Link
               to={isEdit ? `/pets/${petId}` : '/pets'}
-              className="inline-flex items-center rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 hover:bg-stone-50"
+              className="inline-flex items-center rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg hover:bg-surface-2"
             >
               გაუქმება
             </Link>

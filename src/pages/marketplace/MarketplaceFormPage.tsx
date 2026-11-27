@@ -164,7 +164,7 @@ export function MarketplaceFormPage() {
         action={
           <Link
             to={isEdit ? `/marketplace/${listingId}` : '/marketplace'}
-            className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
+            className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
           >
             უკან
           </Link>
@@ -286,11 +286,11 @@ export function MarketplaceFormPage() {
               onChange={(event) => update('microchipNumber', event.target.value)}
             />
           </Field>
-          <div className="flex flex-col justify-end gap-2 text-sm text-stone-700">
+          <div className="flex flex-col justify-end gap-2 text-sm text-fg-muted">
             <label className="flex items-center gap-2 font-medium">
               <input
                 type="checkbox"
-                className="size-4 rounded border-stone-300 text-brand-600"
+                className="size-4 rounded border-line-strong text-brand"
                 checked={form.isSterilized}
                 onChange={(event) => update('isSterilized', event.target.checked)}
               />
@@ -299,7 +299,7 @@ export function MarketplaceFormPage() {
             <label className="flex items-center gap-2 font-medium">
               <input
                 type="checkbox"
-                className="size-4 rounded border-stone-300 text-brand-600"
+                className="size-4 rounded border-line-strong text-brand"
                 checked={form.isVaccinated}
                 onChange={(event) => update('isVaccinated', event.target.checked)}
               />
@@ -362,7 +362,7 @@ export function MarketplaceFormPage() {
             </Button>
             <Link
               to={isEdit ? `/marketplace/${listingId}` : '/marketplace'}
-              className="inline-flex items-center rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 hover:bg-stone-50"
+              className="inline-flex items-center rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg hover:bg-surface-2"
             >
               გაუქმება
             </Link>

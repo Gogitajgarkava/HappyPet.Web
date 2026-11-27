@@ -40,17 +40,6 @@ export function setSessionExpiredHandler(handler: (() => void) | null) {
   sessionExpiredHandler = handler
 }
 
-const fallbackMessages: Record<number, string> = {
-  400: 'მოთხოვნა არასწორია.',
-  401: 'სესია ამოიწურა. გაიარე ავტორიზაცია.',
-  403: 'წვდომა აკრძალულია.',
-  404: 'მონაცემი ვერ მოიძებნა.',
-  409: 'მონაცემი უკვე არსებობს.',
-  429: 'ძალიან ბევრი მოთხოვნა. სცადე ცოტა ხანში.',
-  500: 'სერვერზე შეცდომა მოხდა. სცადე მოგვიანებით.',
-  503: 'სერვისი დროებით მიუწვდომელია.',
-}
-
 async function parseApiError(response: Response): Promise<ApiError> {
   let body: Partial<ApiErrorResponse> | null = null
   try {
@@ -59,10 +48,13 @@ async function parseApiError(response: Response): Promise<ApiError> {
     body = null
   }
 
+  // The raw `message` is whatever language the API produced. It is kept for
+  // diagnostics only — user-facing text is resolved from `code` by the
+  // formatter registered in `setErrorFormatter` (see src/i18n/errors.ts).
   return new ApiError(
     response.status,
     body?.code ?? `HTTP_${response.status}`,
-    body?.message ?? fallbackMessages[response.status] ?? 'მოთხოვნა ვერ შესრულდა.',
+    body?.message ?? '',
     body?.traceId ?? '',
     body?.errors,
   )
@@ -76,6 +68,13 @@ function buildHeaders(init: RequestInit): Headers {
   const headers = new Headers(init.headers)
   if (accessToken && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${accessToken}`)
+  }
+  // The API does not localise responses yet, but sending this now means
+  // backend localisation can be switched on without touching the client.
+  // `documentElement.lang` is kept in sync by src/i18n/index.ts.
+  if (!headers.has('Accept-Language')) {
+    const lang = document.documentElement.lang || 'ka'
+    headers.set('Accept-Language', lang === 'en' ? 'en, ka;q=0.8' : 'ka, en;q=0.8')
   }
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -163,16 +162,29 @@ export async function refreshSession(): Promise<LoginResponse | null> {
   return refreshPromise
 }
 
-export function getErrorMessage(error: unknown): string {
+type ErrorFormatter = (error: unknown) => string
+
+function defaultErrorFormatter(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.fieldErrors) {
-      const first = Object.values(error.fieldErrors).flat().find(Boolean)
-      if (first) return first
-    }
-    return error.message
+    const first = error.fieldErrors
+      ? Object.values(error.fieldErrors).flat().find(Boolean)
+      : undefined
+    return first ?? error.message ?? ''
   }
-  if (error instanceof Error && error.message) {
-    return error.message
-  }
-  return 'დაფიქსირდა გაურკვეველი შეცდომა.'
+  return error instanceof Error ? error.message : ''
+}
+
+let errorFormatter: ErrorFormatter = defaultErrorFormatter
+
+/**
+ * Lets the i18n layer own user-facing error text without this module having
+ * to depend on it (which would be a circular import, since the translator
+ * needs `ApiError`). Called once from the app entry point.
+ */
+export function setErrorFormatter(formatter: ErrorFormatter) {
+  errorFormatter = formatter
+}
+
+export function getErrorMessage(error: unknown): string {
+  return errorFormatter(error)
 }

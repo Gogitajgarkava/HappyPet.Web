@@ -32,7 +32,7 @@ export function PetDetailPage() {
   const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
   const [activePhotoId, setActivePhotoId] = useState<number | null>(null)
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
   const [showLostForm, setShowLostForm] = useState(false)
   const [lostForm, setLostForm] = useState({
     lastSeenAt: '',
@@ -80,7 +80,7 @@ export function PetDetailPage() {
       if (fileInput.current) fileInput.current.value = ''
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const primaryMutation = useMutation({
@@ -89,7 +89,7 @@ export function PetDetailPage() {
       setMessage({ tone: 'success', text: 'მთავარი ფოტო განახლდა.' })
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const deletePhotoMutation = useMutation({
@@ -98,7 +98,7 @@ export function PetDetailPage() {
       setMessage({ tone: 'success', text: 'ფოტო წაიშალა.' })
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const publicMutation = useMutation({
@@ -110,7 +110,7 @@ export function PetDetailPage() {
       })
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const qrMutation = useMutation({
@@ -123,7 +123,7 @@ export function PetDetailPage() {
       link.click()
       URL.revokeObjectURL(url)
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const lostMutation = useMutation({
@@ -140,7 +140,7 @@ export function PetDetailPage() {
       setShowLostForm(false)
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const foundMutation = useMutation({
@@ -149,7 +149,7 @@ export function PetDetailPage() {
       setMessage({ tone: 'success', text: 'ცხოველი ნაპოვნად მონიშნულია.' })
       await refresh()
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   const deleteMutation = useMutation({
@@ -158,13 +158,13 @@ export function PetDetailPage() {
       await queryClient.invalidateQueries({ queryKey: ['pets'] })
       navigate('/pets')
     },
-    onError: (error) => setMessage({ tone: 'error', text: getErrorMessage(error) }),
+    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
   })
 
   function submitLost(event: FormEvent) {
     event.preventDefault()
     if (lostForm.latitude.trim() === '' || lostForm.longitude.trim() === '') {
-      setMessage({ tone: 'error', text: 'გრძედი და განედი სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: 'გრძედი და განედი სავალდებულოა.' })
       return
     }
     lostMutation.mutate()
@@ -176,7 +176,7 @@ export function PetDetailPage() {
     return (
       <Alert title="ცხოველი ვერ ჩაიტვირთა">
         <p>{getErrorMessage(petQuery.error)}</p>
-        <Link to="/pets" className="mt-3 inline-flex text-sm font-semibold text-brand-700">
+        <Link to="/pets" className="mt-3 inline-flex text-sm font-semibold text-brand">
           ჩემი ცხოველების სია
         </Link>
       </Alert>
@@ -198,13 +198,13 @@ export function PetDetailPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to="/pets"
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50"
+              className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
             >
               სია
             </Link>
             <Link
               to={`/pets/${pet.id}/edit`}
-              className="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700"
+              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-sm hover:bg-brand-hover"
             >
               რედაქტირება
             </Link>
@@ -246,13 +246,13 @@ export function PetDetailPage() {
                 type="file"
                 accept="image/*"
                 aria-label="ფოტოს ატვირთვა"
-                className="text-sm text-stone-600"
+                className="block w-full text-sm text-fg-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-surface-3 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-fg"
                 onChange={(event) => {
                   const file = event.target.files?.[0]
                   if (file) uploadMutation.mutate(file)
                 }}
               />
-              {uploadMutation.isPending && <span className="text-xs text-stone-500">იტვირთება…</span>}
+              {uploadMutation.isPending && <span className="text-xs text-fg-muted">იტვირთება…</span>}
             </div>
 
             {pet.photos.length > 0 && (
@@ -263,7 +263,7 @@ export function PetDetailPage() {
                       type="button"
                       onClick={() => setActivePhotoId(photo.id)}
                       className={`block w-full overflow-hidden rounded-lg border-2 ${
-                        activePhoto?.id === photo.id ? 'border-brand-500' : 'border-transparent'
+                        activePhoto?.id === photo.id ? 'border-brand' : 'border-transparent'
                       }`}
                     >
                       <img src={photo.url} alt="" className="aspect-square w-full object-cover" />
@@ -272,18 +272,18 @@ export function PetDetailPage() {
                       {!photo.isPrimary && (
                         <button
                           type="button"
-                          className="text-xs font-semibold text-brand-700 hover:underline"
+                          className="text-xs font-semibold text-brand hover:underline"
                           onClick={() => primaryMutation.mutate(photo.id)}
                         >
                           მთავარი
                         </button>
                       )}
                       {photo.isPrimary && (
-                        <span className="text-xs font-semibold text-stone-500">მთავარი</span>
+                        <span className="text-xs font-semibold text-fg-muted">მთავარი</span>
                       )}
                       <button
                         type="button"
-                        className="text-xs font-semibold text-red-600 hover:underline"
+                        className="text-xs font-semibold text-danger hover:underline"
                         onClick={() => {
                           if (window.confirm('ფოტო წაიშლება. გავაგრძელოთ?')) {
                             deletePhotoMutation.mutate(photo.id)
@@ -300,7 +300,7 @@ export function PetDetailPage() {
           </Card>
 
           <Card>
-            <h2 className="text-lg font-bold text-stone-900">მონაცემები</h2>
+            <h2 className="text-lg font-bold text-fg">მონაცემები</h2>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               <Info label="მიკროჩიპი" value={<span className="font-mono">{pet.microchipNumber}</span>} />
               <Info label="სქესი" value={genderLabels[pet.gender]} />
@@ -317,9 +317,9 @@ export function PetDetailPage() {
           </Card>
 
           <Card>
-            <h2 className="text-lg font-bold text-stone-900">დაკარგვის სტატუსი</h2>
+            <h2 className="text-lg font-bold text-fg">დაკარგვის სტატუსი</h2>
             {pet.isLost ? (
-              <div className="mt-3 space-y-3 text-sm text-stone-700">
+              <div className="mt-3 space-y-3 text-sm text-fg-muted">
                 <p>
                   ცხოველი მონიშნულია დაკარგულად.{' '}
                   {pet.lastSeenAddress ? `ბოლო ადგილი: ${pet.lastSeenAddress}.` : ''}
@@ -334,7 +334,7 @@ export function PetDetailPage() {
               </div>
             ) : (
               <>
-                <p className="mt-2 text-sm text-stone-600">
+                <p className="mt-2 text-sm text-fg-muted">
                   თუ ცხოველი დაიკარგა, მონიშნე და მიუთითე ბოლო ადგილი — განცხადება გამოჩნდება
                   საჯარო „დაკარგული ცხოველების“ გვერდზე.
                 </p>
@@ -422,21 +422,21 @@ export function PetDetailPage() {
 
         <div className="space-y-6">
           <Card>
-            <h2 className="text-lg font-bold text-stone-900">საჯარო პროფილი</h2>
-            <p className="mt-1 text-sm text-stone-600">
+            <h2 className="text-lg font-bold text-fg">საჯარო პროფილი</h2>
+            <p className="mt-1 text-sm text-fg-muted">
               საჯარო პროფილის ბმული და QR კოდი საშუალებას აძლევს სხვებს ნახონ ცხოველის ძირითადი
               მონაცემები და დაგიკავშირდნენ, თუ ის დაიკარგა.
             </p>
 
             {publicProfile.isLoading && <Spinner label="სტატუსი იტვირთება…" />}
             {publicProfile.isError && (
-              <p className="mt-3 text-sm text-red-600">{getErrorMessage(publicProfile.error)}</p>
+              <p className="mt-3 text-sm text-danger">{getErrorMessage(publicProfile.error)}</p>
             )}
 
             {publicProfile.data && (
               <div className="mt-4 space-y-3">
-                <div className="flex items-center justify-between rounded-xl border border-stone-200 px-3 py-2.5">
-                  <span className="text-sm font-medium text-stone-700">
+                <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2.5">
+                  <span className="text-sm font-medium text-fg-muted">
                     {publicProfile.data.isEnabled ? 'ჩართულია' : 'გამორთულია'}
                   </span>
                   <Button
@@ -453,7 +453,7 @@ export function PetDetailPage() {
                   <>
                     <Link
                       to={`/p/${publicProfile.data.token}`}
-                      className="block break-all rounded-lg bg-stone-50 px-3 py-2 text-xs font-medium text-brand-700 hover:underline"
+                      className="block break-all rounded-lg bg-surface-2 px-3 py-2 text-xs font-medium text-brand hover:underline"
                     >
                       /p/{publicProfile.data.token}
                     </Link>
@@ -472,24 +472,24 @@ export function PetDetailPage() {
           </Card>
 
           <Card>
-            <h2 className="text-lg font-bold text-stone-900">სწრაფი ბმულები</h2>
+            <h2 className="text-lg font-bold text-fg">სწრაფი ბმულები</h2>
             <div className="mt-3 space-y-2 text-sm">
-              <Link to={`/pets/${pet.id}/edit`} className="block text-brand-700 hover:underline">
+              <Link to={`/pets/${pet.id}/edit`} className="block text-brand hover:underline">
                 მონაცემების რედაქტირება
               </Link>
               <Link
                 to={`/pets/${pet.id}/vaccinations`}
-                className="block text-brand-700 hover:underline"
+                className="block text-brand hover:underline"
               >
                 ვაქცინაციის ისტორია და შეხსენებები
               </Link>
-              <Link to="/vaccinations/due" className="block text-brand-700 hover:underline">
+              <Link to="/vaccinations/due" className="block text-brand hover:underline">
                 მოახლოებული ვაქცინაციები
               </Link>
-              <Link to="/lost" className="block text-brand-700 hover:underline">
+              <Link to="/lost" className="block text-brand hover:underline">
                 დაკარგული ცხოველების გვერდი
               </Link>
-              <Link to="/adoptions" className="block text-brand-700 hover:underline">
+              <Link to="/adoptions" className="block text-brand hover:underline">
                 ადოპციის განცხადებები
               </Link>
             </div>
@@ -511,8 +511,8 @@ function Info({
 }) {
   return (
     <div className={className}>
-      <dt className="text-xs font-medium uppercase tracking-wide text-stone-500">{label}</dt>
-      <dd className="mt-0.5 text-sm font-semibold text-stone-800">{value}</dd>
+      <dt className="text-xs font-medium uppercase tracking-wide text-fg-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-semibold text-fg">{value}</dd>
     </div>
   )
 }
