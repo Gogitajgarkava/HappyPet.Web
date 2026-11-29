@@ -7,6 +7,8 @@ import { AuthProvider } from './auth/AuthContext'
 import { ThemeProvider } from './theme/ThemeContext'
 import { ToastProvider } from './components/ui'
 import { setErrorFormatter } from './api/client'
+import { ScrollToTop } from './components/ScrollToTop'
+import { ProgressBar } from './components/ProgressBar'
 import { translateApiError } from './i18n/errors'
 import './i18n'
 import './index.css'
@@ -31,6 +33,8 @@ createRoot(document.getElementById('root')!).render(
       <ToastProvider>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
+            <ScrollToTop />
+            <ProgressBar />
             <AuthProvider>
               <App />
             </AuthProvider>

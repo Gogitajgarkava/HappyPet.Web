@@ -24,6 +24,7 @@ interface AuthContextValue {
   login: (email: string, password: string) => Promise<LoginResponse>
   register: (payload: CreateUserRequest) => Promise<UserResponse>
   logout: () => Promise<void>
+  logoutAll: () => Promise<void>
   reloadUser: () => Promise<UserResponse | null>
 }
 
@@ -97,6 +98,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('anonymous')
   }, [])
 
+  const logoutAll = useCallback(async () => {
+    // Revokes every refresh token server-side; surface failures to the caller.
+    await authApi.logoutAll()
+    setAccessToken(null)
+    setUser(null)
+    setStatus('anonymous')
+  }, [])
+
   const reloadUser = useCallback(async () => {
     if (!user) return null
     const profile = await getUserByEmail(user.email)
@@ -105,8 +114,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [user])
 
   const value = useMemo(
-    () => ({ user, status, login, register, logout, reloadUser }),
-    [user, status, login, register, logout, reloadUser],
+    () => ({ user, status, login, register, logout, logoutAll, reloadUser }),
+    [user, status, login, register, logout, logoutAll, reloadUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

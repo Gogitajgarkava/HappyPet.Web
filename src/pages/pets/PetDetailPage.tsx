@@ -1,6 +1,8 @@
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { useNotify } from '../../hooks/useNotify'
 import {
   addPetPhoto,
   deletePet,
@@ -8,13 +10,23 @@ import {
   getPet,
   getPetQrCode,
   getPublicProfileSettings,
+  markPetDeceased,
   reportFoundPet,
   reportLostPet,
   setPrimaryPetPhoto,
   setPublicProfile,
 } from '../../api/pets'
 import { getErrorMessage } from '../../api/client'
-import { Alert, Button, Card, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  Input,
+  PageHeader,
+  Spinner,
+} from '../../components/ui'
 import {
   PetPhotoFrame,
   formatAge,
@@ -25,14 +37,20 @@ import {
 import { formatDate } from '../../components/portal'
 import type { PetPhotoResponse } from '../../types/api'
 
+// Evaluated once at module load: calling Date() during render is impure.
+const TODAY = new Date().toISOString().slice(0, 10)
+
 export function PetDetailPage() {
+  const [confirmDeletePet, setConfirmDeletePet] = useState(false)
+  const [photoToDelete, setPhotoToDelete] = useState<number | null>(null)
   const { id } = useParams()
   const petId = Number(id)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const { t } = useTranslation()
   const fileInput = useRef<HTMLInputElement>(null)
   const [activePhotoId, setActivePhotoId] = useState<number | null>(null)
-  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
+  const setMessage = useNotify()
   const [showLostForm, setShowLostForm] = useState(false)
   const [lostForm, setLostForm] = useState({
     lastSeenAt: '',
@@ -41,6 +59,19 @@ export function PetDetailPage() {
     lastSeenAddress: '',
     contactPhone: '',
   })
+  const [showDeceasedForm, setShowDeceasedForm] = useState(false)
+  const [confirmDeceased, setConfirmDeceased] = useState(false)
+  const [deceasedForm, setDeceasedForm] = useState({ deceasedAt: '', deathCause: '' })
+
+  function toggleDeceasedForm() {
+    if (!showDeceasedForm) {
+      setDeceasedForm((current) => ({
+        ...current,
+        deceasedAt: current.deceasedAt || new Date().toISOString().slice(0, 10),
+      }))
+    }
+    setShowDeceasedForm((value) => !value)
+  }
 
   function toggleLostForm() {
     if (!showLostForm) {
@@ -76,7 +107,7 @@ export function PetDetailPage() {
   const uploadMutation = useMutation({
     mutationFn: (file: File) => addPetPhoto(petId, file),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'ფოტო დაემატა.' })
+      setMessage({ tone: 'success', text: t('pets.detail.photoAdded') })
       if (fileInput.current) fileInput.current.value = ''
       await refresh()
     },
@@ -86,7 +117,7 @@ export function PetDetailPage() {
   const primaryMutation = useMutation({
     mutationFn: (photoId: number) => setPrimaryPetPhoto(petId, photoId),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'მთავარი ფოტო განახლდა.' })
+      setMessage({ tone: 'success', text: t('pets.detail.primaryUpdated') })
       await refresh()
     },
     onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
@@ -95,7 +126,8 @@ export function PetDetailPage() {
   const deletePhotoMutation = useMutation({
     mutationFn: (photoId: number) => deletePetPhoto(petId, photoId),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'ფოტო წაიშალა.' })
+      setPhotoToDelete(null)
+      setMessage({ tone: 'success', text: t('pets.detail.photoDeleted') })
       await refresh()
     },
     onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
@@ -106,7 +138,9 @@ export function PetDetailPage() {
     onSuccess: async (data) => {
       setMessage({
         tone: 'success',
-        text: data.isEnabled ? 'საჯარო პროფილი ჩართულია.' : 'საჯარო პროფილი გამორთულია.',
+        text: data.isEnabled
+          ? t('pets.detail.publicEnabled')
+          : t('pets.detail.publicDisabled'),
       })
       await refresh()
     },
@@ -136,7 +170,7 @@ export function PetDetailPage() {
         contactPhone: lostForm.contactPhone.trim() || null,
       }),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'ცხოველი დაკარგულად მონიშნულია.' })
+      setMessage({ tone: 'success', text: t('pets.detail.lostMarked') })
       setShowLostForm(false)
       await refresh()
     },
@@ -146,10 +180,30 @@ export function PetDetailPage() {
   const foundMutation = useMutation({
     mutationFn: () => reportFoundPet(petId),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'ცხოველი ნაპოვნად მონიშნულია.' })
+      setMessage({ tone: 'success', text: t('pets.detail.foundMarked') })
       await refresh()
     },
     onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
+  })
+
+  const deceasedMutation = useMutation({
+    mutationFn: () =>
+      markPetDeceased(petId, {
+        deceasedAt: deceasedForm.deceasedAt
+          ? new Date(deceasedForm.deceasedAt).toISOString()
+          : null,
+        deathCause: deceasedForm.deathCause.trim() || null,
+      }),
+    onSuccess: async () => {
+      setConfirmDeceased(false)
+      setShowDeceasedForm(false)
+      setMessage({ tone: 'success', text: t('pets.detail.deceasedMarked') })
+      await refresh()
+    },
+    onError: (error) => {
+      setConfirmDeceased(false)
+      setMessage({ tone: 'danger', text: getErrorMessage(error) })
+    },
   })
 
   const deleteMutation = useMutation({
@@ -164,20 +218,20 @@ export function PetDetailPage() {
   function submitLost(event: FormEvent) {
     event.preventDefault()
     if (lostForm.latitude.trim() === '' || lostForm.longitude.trim() === '') {
-      setMessage({ tone: 'danger', text: 'გრძედი და განედი სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: t('pets.detail.coordsRequired') })
       return
     }
     lostMutation.mutate()
   }
 
-  if (petQuery.isLoading) return <Spinner label="ცხოველი იტვირთება…" />
+  if (petQuery.isLoading) return <Spinner label={t('pets.loadingPet')} />
 
   if (petQuery.isError || !petQuery.data) {
     return (
-      <Alert title="ცხოველი ვერ ჩაიტვირთა">
+      <Alert title={t('pets.loadError')}>
         <p>{getErrorMessage(petQuery.error)}</p>
         <Link to="/pets" className="mt-3 inline-flex text-sm font-semibold text-brand">
-          ჩემი ცხოველების სია
+          {t('pets.myPetsLink')}
         </Link>
       </Alert>
     )
@@ -200,34 +254,24 @@ export function PetDetailPage() {
               to="/pets"
               className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
             >
-              სია
+              {t('pets.detail.list')}
             </Link>
             <Link
               to={`/pets/${pet.id}/edit`}
               className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-sm hover:bg-brand-hover"
             >
-              რედაქტირება
+              {t('pets.detail.edit')}
             </Link>
             <Button
               variant="danger"
               loading={deleteMutation.isPending}
-              onClick={() => {
-                if (window.confirm('ნამდვილად გსურს ცხოველის წაშლა? მოქმედება შეუქცევადია.')) {
-                  deleteMutation.mutate()
-                }
-              }}
+              onClick={() => setConfirmDeletePet(true)}
             >
-              წაშლა
+              {t('pets.detail.delete')}
             </Button>
           </div>
         }
       />
-
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
@@ -245,14 +289,14 @@ export function PetDetailPage() {
                 ref={fileInput}
                 type="file"
                 accept="image/*"
-                aria-label="ფოტოს ატვირთვა"
+                aria-label={t('pets.detail.uploadPhoto')}
                 className="block w-full text-sm text-fg-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-surface-3 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-fg"
                 onChange={(event) => {
                   const file = event.target.files?.[0]
                   if (file) uploadMutation.mutate(file)
                 }}
               />
-              {uploadMutation.isPending && <span className="text-xs text-fg-muted">იტვირთება…</span>}
+              {uploadMutation.isPending && <span className="text-xs text-fg-muted">{t('common.loading')}</span>}
             </div>
 
             {pet.photos.length > 0 && (
@@ -275,22 +319,18 @@ export function PetDetailPage() {
                           className="text-xs font-semibold text-brand hover:underline"
                           onClick={() => primaryMutation.mutate(photo.id)}
                         >
-                          მთავარი
+                          {t('pets.detail.primary')}
                         </button>
                       )}
                       {photo.isPrimary && (
-                        <span className="text-xs font-semibold text-fg-muted">მთავარი</span>
+                        <span className="text-xs font-semibold text-fg-muted">{t('pets.detail.primary')}</span>
                       )}
                       <button
                         type="button"
                         className="text-xs font-semibold text-danger hover:underline"
-                        onClick={() => {
-                          if (window.confirm('ფოტო წაიშლება. გავაგრძელოთ?')) {
-                            deletePhotoMutation.mutate(photo.id)
-                          }
-                        }}
+                        onClick={() => setPhotoToDelete(photo.id)}
                       >
-                        წაშლა
+                        {t('pets.detail.delete')}
                       </button>
                     </div>
                   </div>
@@ -300,78 +340,77 @@ export function PetDetailPage() {
           </Card>
 
           <Card>
-            <h2 className="text-lg font-bold text-fg">მონაცემები</h2>
+            <h2 className="text-lg font-bold text-fg">{t('pets.detail.dataTitle')}</h2>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-              <Info label="მიკროჩიპი" value={<span className="font-mono">{pet.microchipNumber}</span>} />
-              <Info label="სქესი" value={genderLabels[pet.gender]} />
-              <Info label="დაბადების თარიღი" value={formatDate(pet.birthDate)} />
-              <Info label="ზომა" value={pet.size ? sizeLabels[pet.size] : '—'} />
-              <Info label="ფერი" value={pet.color || '—'} />
-              <Info label="სტერილიზაცია" value={pet.isSterilized ? 'კი' : 'არა'} />
+              <Info label={t('pets.fields.microchip')} value={<span className="font-mono">{pet.microchipNumber}</span>} />
+              <Info label={t('pets.fields.gender')} value={genderLabels[pet.gender]} />
+              <Info label={t('pets.fields.birthDate')} value={formatDate(pet.birthDate)} />
+              <Info label={t('pets.fields.size')} value={pet.size ? sizeLabels[pet.size] : '—'} />
+              <Info label={t('pets.fields.color')} value={pet.color || '—'} />
+              <Info label={t('pets.fields.sterilized')} value={pet.isSterilized ? t('common.yes') : t('common.no')} />
               <Info
-                label="განმასხვავებელი ნიშნები"
+                label={t('pets.fields.marks')}
                 value={pet.distinguishingMarks || '—'}
                 className="sm:col-span-2"
               />
             </dl>
           </Card>
 
+          {!pet.isDeceased && (
           <Card>
-            <h2 className="text-lg font-bold text-fg">დაკარგვის სტატუსი</h2>
+            <h2 className="text-lg font-bold text-fg">{t('pets.detail.lostStatusTitle')}</h2>
             {pet.isLost ? (
               <div className="mt-3 space-y-3 text-sm text-fg-muted">
                 <p>
-                  ცხოველი მონიშნულია დაკარგულად.{' '}
-                  {pet.lastSeenAddress ? `ბოლო ადგილი: ${pet.lastSeenAddress}.` : ''}
+                  {t('pets.detail.lostNotice')}{' '}
+                  {pet.lastSeenAddress
+                    ? t('pets.detail.lastSeenAddress', { address: pet.lastSeenAddress })
+                    : ''}
                 </p>
                 <Button
                   variant="secondary"
                   loading={foundMutation.isPending}
                   onClick={() => foundMutation.mutate()}
                 >
-                  ნაპოვნად მონიშვნა
+                  {t('pets.detail.markFound')}
                 </Button>
               </div>
             ) : (
               <>
                 <p className="mt-2 text-sm text-fg-muted">
-                  თუ ცხოველი დაიკარგა, მონიშნე და მიუთითე ბოლო ადგილი — განცხადება გამოჩნდება
-                  საჯარო „დაკარგული ცხოველების“ გვერდზე.
+                  {t('pets.detail.lostHint')}
                 </p>
                 <Button
                   variant="secondary"
                   className="mt-3"
                   onClick={toggleLostForm}
                 >
-                  {showLostForm ? 'ფორმის დახურვა' : 'დაკარგულად მონიშვნა'}
+                  {showLostForm ? t('pets.detail.closeForm') : t('pets.detail.markLost')}
                 </Button>
                 {showLostForm && (
                   <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={submitLost}>
-                    <Field label="ბოლო ნახვის დრო *" htmlFor="lost-at">
-                      <input
+                    <Field label={t('pets.detail.lastSeenAt')} htmlFor="lost-at">
+                      <Input
                         id="lost-at"
                         type="datetime-local"
-                        className={inputClass}
                         value={lostForm.lastSeenAt}
                         onChange={(event) =>
                           setLostForm((current) => ({ ...current, lastSeenAt: event.target.value }))
                         }
                       />
                     </Field>
-                    <Field label="ტელეფონი" htmlFor="lost-phone">
-                      <input
+                    <Field label={t('common.phone')} htmlFor="lost-phone">
+                      <Input
                         id="lost-phone"
-                        className={inputClass}
                         value={lostForm.contactPhone}
                         onChange={(event) =>
                           setLostForm((current) => ({ ...current, contactPhone: event.target.value }))
                         }
                       />
                     </Field>
-                    <Field label="განედი (latitude) *" htmlFor="lost-lat">
-                      <input
+                    <Field label={t('pets.detail.latitude')} htmlFor="lost-lat">
+                      <Input
                         id="lost-lat"
-                        className={inputClass}
                         inputMode="decimal"
                         value={lostForm.latitude}
                         onChange={(event) =>
@@ -380,10 +419,9 @@ export function PetDetailPage() {
                         placeholder="41.7151"
                       />
                     </Field>
-                    <Field label="გრძედი (longitude) *" htmlFor="lost-lng">
-                      <input
+                    <Field label={t('pets.detail.longitude')} htmlFor="lost-lng">
+                      <Input
                         id="lost-lng"
-                        className={inputClass}
                         inputMode="decimal"
                         value={lostForm.longitude}
                         onChange={(event) =>
@@ -393,10 +431,9 @@ export function PetDetailPage() {
                       />
                     </Field>
                     <div className="sm:col-span-2">
-                      <Field label="მისამართი" htmlFor="lost-address">
-                        <input
+                      <Field label={t('pets.detail.address')} htmlFor="lost-address">
+                        <Input
                           id="lost-address"
-                          className={inputClass}
                           value={lostForm.lastSeenAddress}
                           onChange={(event) =>
                             setLostForm((current) => ({
@@ -404,13 +441,67 @@ export function PetDetailPage() {
                               lastSeenAddress: event.target.value,
                             }))
                           }
-                          placeholder="ქუჩა, უბანი, ქალაქი"
+                          placeholder={t('pets.detail.addressPlaceholder')}
                         />
                       </Field>
                     </div>
                     <div className="sm:col-span-2">
                       <Button type="submit" loading={lostMutation.isPending}>
-                        განცხადების გამოქვეყნება
+                        {t('pets.detail.publishReport')}
+                      </Button>
+                    </div>
+                  </form>
+                )}
+              </>
+            )}
+          </Card>
+          )}
+
+          <Card>
+            <h2 className="text-lg font-bold text-fg">{t('pets.detail.deceasedTitle')}</h2>
+            {pet.isDeceased ? (
+              <div className="mt-2 space-y-1 text-sm text-fg-muted">
+                <p>{t('pets.detail.deceasedNotice', { date: formatDate(pet.deceasedAt) })}</p>
+                {pet.deathCause && <p>{t('pets.detail.deceasedCause', { cause: pet.deathCause })}</p>}
+              </div>
+            ) : (
+              <>
+                <p className="mt-2 text-sm text-fg-muted">{t('pets.detail.deceasedHint')}</p>
+                <Button variant="secondary" className="mt-3" onClick={toggleDeceasedForm}>
+                  {showDeceasedForm ? t('pets.detail.closeForm') : t('pets.detail.markDeceased')}
+                </Button>
+                {showDeceasedForm && (
+                  <form
+                    className="mt-4 grid gap-3 sm:grid-cols-2"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      setConfirmDeceased(true)
+                    }}
+                  >
+                    <Field label={t('pets.detail.deceasedAt')} htmlFor="deceased-at">
+                      <Input
+                        id="deceased-at"
+                        type="date"
+                        max={TODAY}
+                        value={deceasedForm.deceasedAt}
+                        onChange={(event) =>
+                          setDeceasedForm((current) => ({ ...current, deceasedAt: event.target.value }))
+                        }
+                      />
+                    </Field>
+                    <Field label={t('pets.detail.deathCause')} htmlFor="deceased-cause">
+                      <Input
+                        id="deceased-cause"
+                        value={deceasedForm.deathCause}
+                        maxLength={500}
+                        onChange={(event) =>
+                          setDeceasedForm((current) => ({ ...current, deathCause: event.target.value }))
+                        }
+                      />
+                    </Field>
+                    <div className="sm:col-span-2">
+                      <Button type="submit" variant="danger">
+                        {t('pets.detail.markDeceased')}
                       </Button>
                     </div>
                   </form>
@@ -422,13 +513,12 @@ export function PetDetailPage() {
 
         <div className="space-y-6">
           <Card>
-            <h2 className="text-lg font-bold text-fg">საჯარო პროფილი</h2>
+            <h2 className="text-lg font-bold text-fg">{t('pets.detail.publicProfileTitle')}</h2>
             <p className="mt-1 text-sm text-fg-muted">
-              საჯარო პროფილის ბმული და QR კოდი საშუალებას აძლევს სხვებს ნახონ ცხოველის ძირითადი
-              მონაცემები და დაგიკავშირდნენ, თუ ის დაიკარგა.
+              {t('pets.detail.publicProfileHint')}
             </p>
 
-            {publicProfile.isLoading && <Spinner label="სტატუსი იტვირთება…" />}
+            {publicProfile.isLoading && <Spinner label={t('pets.detail.statusLoading')} />}
             {publicProfile.isError && (
               <p className="mt-3 text-sm text-danger">{getErrorMessage(publicProfile.error)}</p>
             )}
@@ -437,7 +527,9 @@ export function PetDetailPage() {
               <div className="mt-4 space-y-3">
                 <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2.5">
                   <span className="text-sm font-medium text-fg-muted">
-                    {publicProfile.data.isEnabled ? 'ჩართულია' : 'გამორთულია'}
+                    {publicProfile.data.isEnabled
+                      ? t('pets.detail.enabled')
+                      : t('pets.detail.disabled')}
                   </span>
                   <Button
                     variant={publicProfile.data.isEnabled ? 'secondary' : 'primary'}
@@ -445,7 +537,9 @@ export function PetDetailPage() {
                     loading={publicMutation.isPending}
                     onClick={() => publicMutation.mutate(!publicProfile.data?.isEnabled)}
                   >
-                    {publicProfile.data.isEnabled ? 'გამორთვა' : 'ჩართვა'}
+                    {publicProfile.data.isEnabled
+                      ? t('pets.detail.disable')
+                      : t('pets.detail.enable')}
                   </Button>
                 </div>
 
@@ -463,7 +557,7 @@ export function PetDetailPage() {
                       loading={qrMutation.isPending}
                       onClick={() => qrMutation.mutate()}
                     >
-                      QR კოდის ჩამოტვირთვა
+                      {t('pets.detail.downloadQr')}
                     </Button>
                   </>
                 )}
@@ -472,30 +566,63 @@ export function PetDetailPage() {
           </Card>
 
           <Card>
-            <h2 className="text-lg font-bold text-fg">სწრაფი ბმულები</h2>
+            <h2 className="text-lg font-bold text-fg">{t('pets.detail.quickLinks')}</h2>
             <div className="mt-3 space-y-2 text-sm">
               <Link to={`/pets/${pet.id}/edit`} className="block text-brand hover:underline">
-                მონაცემების რედაქტირება
+                {t('pets.detail.editData')}
               </Link>
               <Link
                 to={`/pets/${pet.id}/vaccinations`}
                 className="block text-brand hover:underline"
               >
-                ვაქცინაციის ისტორია და შეხსენებები
+                {t('pets.detail.vaccinationHistory')}
               </Link>
               <Link to="/vaccinations/due" className="block text-brand hover:underline">
-                მოახლოებული ვაქცინაციები
+                {t('pets.list.dueVaccinations')}
               </Link>
               <Link to="/lost" className="block text-brand hover:underline">
-                დაკარგული ცხოველების გვერდი
+                {t('pets.detail.lostPage')}
               </Link>
               <Link to="/adoptions" className="block text-brand hover:underline">
-                ადოპციის განცხადებები
+                {t('pets.detail.adoptionListings')}
               </Link>
             </div>
           </Card>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmDeletePet}
+        onClose={() => setConfirmDeletePet(false)}
+        onConfirm={() => deleteMutation.mutate()}
+        title={t('pets.detail.delete')}
+        description={t('pets.detail.deleteConfirm')}
+        confirmLabel={t('pets.detail.delete')}
+        tone="danger"
+        loading={deleteMutation.isPending}
+      />
+
+      <ConfirmDialog
+        open={confirmDeceased}
+        onClose={() => setConfirmDeceased(false)}
+        onConfirm={() => deceasedMutation.mutate()}
+        title={t('pets.detail.markDeceased')}
+        description={t('pets.detail.deceasedConfirm')}
+        confirmLabel={t('pets.detail.markDeceased')}
+        tone="danger"
+        loading={deceasedMutation.isPending}
+      />
+
+      <ConfirmDialog
+        open={photoToDelete !== null}
+        onClose={() => setPhotoToDelete(null)}
+        onConfirm={() => photoToDelete !== null && deletePhotoMutation.mutate(photoToDelete)}
+        title={t('pets.detail.delete')}
+        description={t('pets.detail.deletePhotoConfirm')}
+        confirmLabel={t('pets.detail.delete')}
+        tone="danger"
+        loading={deletePhotoMutation.isPending}
+      />
     </div>
   )
 }

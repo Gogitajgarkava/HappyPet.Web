@@ -55,3 +55,10 @@ export function logout() {
     retryOnUnauthorized: false,
   })
 }
+
+export function logoutAll() {
+  return apiRequest<void>('/api/v1/auth/logout-all', {
+    method: 'POST',
+    retryOnUnauthorized: false,
+  })
+}

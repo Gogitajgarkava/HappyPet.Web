@@ -208,7 +208,7 @@ export function PortalLayout({
           </header>
 
           <main className="flex-1 px-3 py-5 sm:px-5 lg:px-7 lg:py-7">
-            <div className="mx-auto w-full max-w-7xl">{children ?? <Outlet />}</div>
+            <div key={location.pathname} className="animate-page-in mx-auto w-full max-w-7xl">{children ?? <Outlet />}</div>
           </main>
         </div>
       </div>

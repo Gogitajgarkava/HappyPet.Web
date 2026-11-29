@@ -8,9 +8,24 @@ function toDate(value: string | number | Date | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+/**
+ * Some browsers ship without Georgian locale data and silently fall back to US
+ * order (10/28/2005). Build DD.MM.YYYY by hand in that case.
+ */
+function manualDate(date: Date, withTime: boolean) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  const day = `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.${date.getFullYear()}`
+  return withTime ? `${day}, ${pad(date.getHours())}:${pad(date.getMinutes())}` : day
+}
+
+function isLocaleSupported() {
+  return Intl.DateTimeFormat.supportedLocalesOf([currentLocale()]).length > 0
+}
+
 export function formatDate(value: string | number | Date | null | undefined) {
   const date = toDate(value)
   if (!date) return EMPTY
+  if (!isLocaleSupported()) return manualDate(date, false)
   return new Intl.DateTimeFormat(currentLocale(), {
     year: 'numeric',
     month: '2-digit',
@@ -21,6 +36,7 @@ export function formatDate(value: string | number | Date | null | undefined) {
 export function formatDateTime(value: string | number | Date | null | undefined) {
   const date = toDate(value)
   if (!date) return EMPTY
+  if (!isLocaleSupported()) return manualDate(date, true)
   return new Intl.DateTimeFormat(currentLocale(), {
     year: 'numeric',
     month: '2-digit',

@@ -1,6 +1,8 @@
 import { Fragment, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { useNotify } from '../../hooks/useNotify'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useAuth } from '../../auth/AuthContext'
 import { getPetsByOwner } from '../../api/pets'
 import {
@@ -12,7 +14,18 @@ import {
   withdrawAdoptionListing,
 } from '../../api/shelter'
 import { getErrorMessage } from '../../api/client'
-import { Alert, Button, Card, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+  Spinner,
+  Textarea,
+} from '../../components/ui'
 import {
   EmptyState,
   FilterBar,
@@ -43,6 +56,7 @@ interface EditState {
 }
 
 export function ShelterListingsPage() {
+  const { t } = useTranslation()
   const { user } = useAuth()
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<AdoptionListingStatus | ''>('')
@@ -51,10 +65,12 @@ export function ShelterListingsPage() {
   const [createForm, setCreateForm] = useState<CreateAdoptionListingRequest>(emptyCreate)
   const [feeInput, setFeeInput] = useState('')
   const [edit, setEdit] = useState<EditState | null>(null)
-  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
+  const [toWithdraw, setToWithdraw] = useState<number | null>(null)
+  const setMessage = useNotify()
 
   const listings = useQuery({
     queryKey: ['shelter', 'listings', status, page],
+    placeholderData: keepPreviousData,
     queryFn: () => getMyAdoptionListings({ status, page, pageSize: 15 }),
   })
 
@@ -80,7 +96,7 @@ export function ShelterListingsPage() {
         adoptionFee: feeInput.trim() ? Number(feeInput) : null,
       }),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'განცხადება შეიქმნა.' })
+      setMessage({ tone: 'success', text: t('portal.listings.created') })
       setShowCreate(false)
       setCreateForm(emptyCreate)
       setFeeInput('')
@@ -100,7 +116,7 @@ export function ShelterListingsPage() {
       })
     },
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'განცხადება განახლდა.' })
+      setMessage({ tone: 'success', text: t('portal.listings.updated') })
       setEdit(null)
       await refresh()
     },
@@ -114,7 +130,8 @@ export function ShelterListingsPage() {
       return withdrawAdoptionListing(id)
     },
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'სტატუსი განახლდა.' })
+      setMessage({ tone: 'success', text: t('portal.listings.statusUpdated') })
+      setToWithdraw(null)
       await refresh()
     },
     onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
@@ -123,11 +140,11 @@ export function ShelterListingsPage() {
   function submitCreate(event: FormEvent) {
     event.preventDefault()
     if (!createForm.petId) {
-      setMessage({ tone: 'danger', text: 'აირჩიე ცხოველი.' })
+      setMessage({ tone: 'danger', text: t('portal.listings.selectPetRequired') })
       return
     }
     if (!createForm.city.trim()) {
-      setMessage({ tone: 'danger', text: 'ქალაქი სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: t('portal.listings.cityRequired') })
       return
     }
     createMutation.mutate()
@@ -137,7 +154,7 @@ export function ShelterListingsPage() {
     event.preventDefault()
     if (!edit) return
     if (!edit.city.trim()) {
-      setMessage({ tone: 'danger', text: 'ქალაქი სავალდებულოა.' })
+      setMessage({ tone: 'danger', text: t('portal.listings.cityRequired') })
       return
     }
     updateMutation.mutate()
@@ -146,29 +163,23 @@ export function ShelterListingsPage() {
   return (
     <div>
       <PageHeader
-        title="ადოპციის განცხადებები"
-        description="შექმენი, შეაჩერე ან გააუქმე თავშესაფრის ცხოველების ადოპციის განცხადებები."
+        title={t('portal.listings.title')}
+        description={t('portal.listings.description')}
         action={
           <Button onClick={() => setShowCreate((value) => !value)}>
-            {showCreate ? 'ფორმის დახურვა' : '+ ახალი განცხადება'}
+            {showCreate ? t('portal.listings.closeForm') : t('portal.listings.newListing')}
           </Button>
         }
       />
 
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
-
       {showCreate && (
         <Card className="mb-5">
-          <h2 className="text-lg font-bold text-fg">ახალი ადოპციის განცხადება</h2>
+          <h2 className="text-lg font-bold text-fg">{t('portal.listings.createTitle')}</h2>
           <p className="mt-1 text-sm text-fg-muted">
-            განცხადება იქმნება თავშესაფრის ანგარიშზე რეგისტრირებული ცხოველისთვის.
+            {t('portal.listings.createDescription')}
           </p>
 
-          {pets.isLoading && <Spinner label="ცხოველები იტვირთება…" />}
+          {pets.isLoading && <Spinner label={t('portal.listings.petsLoading')} />}
           {pets.isError && (
             <div className="mt-3">
               <Alert tone="danger">{getErrorMessage(pets.error)}</Alert>
@@ -177,18 +188,16 @@ export function ShelterListingsPage() {
           {pets.data && pets.data.items.length === 0 && (
             <div className="mt-3">
               <Alert tone="info">
-                ამ ანგარიშზე რეგისტრირებული ცხოველი არ მოიძებნა. ჯერ დაარეგისტრირე ცხოველი,
-                შემდეგ შექმენი ადოპციის განცხადება.
+                {t('portal.listings.noPets')}
               </Alert>
             </div>
           )}
 
           {pets.data && pets.data.items.length > 0 && (
             <form className="mt-4 grid gap-4 sm:grid-cols-2" onSubmit={submitCreate}>
-              <Field label="ცხოველი *" htmlFor="create-pet">
-                <select
+              <Field label={t('portal.listings.petLabel')} htmlFor="create-pet">
+                <Select
                   id="create-pet"
-                  className={inputClass}
                   value={createForm.petId || ''}
                   onChange={(event) =>
                     setCreateForm((current) => ({
@@ -197,28 +206,26 @@ export function ShelterListingsPage() {
                     }))
                   }
                 >
-                  <option value="">აირჩიე ცხოველი</option>
+                  <option value="">{t('portal.listings.selectPet')}</option>
                   {pets.data.items.map((pet) => (
                     <option key={pet.id} value={pet.id}>
                       {pet.name} · {pet.species} · {pet.microchipNumber}
                     </option>
                   ))}
-                </select>
+                </Select>
               </Field>
-              <Field label="ქალაქი *" htmlFor="create-city">
-                <input
+              <Field label={t('portal.common.cityRequiredLabel')} htmlFor="create-city">
+                <Input
                   id="create-city"
-                  className={inputClass}
                   value={createForm.city}
                   onChange={(event) =>
                     setCreateForm((current) => ({ ...current, city: event.target.value }))
                   }
                 />
               </Field>
-              <Field label="ადოპციის საფასური (GEL)" htmlFor="create-fee">
-                <input
+              <Field label={t('portal.listings.adoptionFeeLabel')} htmlFor="create-fee">
+                <Input
                   id="create-fee"
-                  className={inputClass}
                   inputMode="decimal"
                   value={feeInput}
                   onChange={(event) => setFeeInput(event.target.value)}
@@ -234,13 +241,13 @@ export function ShelterListingsPage() {
                     setCreateForm((current) => ({ ...current, isUrgent: event.target.checked }))
                   }
                 />
-                სასწრაფო განცხადება
+                {t('portal.listings.urgentListing')}
               </label>
               <div className="sm:col-span-2">
-                <Field label="აღწერა" htmlFor="create-description">
-                  <textarea
+                <Field label={t('portal.common.description')} htmlFor="create-description">
+                  <Textarea
                     id="create-description"
-                    className={`${inputClass} min-h-24`}
+                    rows={3}
                     value={createForm.description ?? ''}
                     onChange={(event) =>
                       setCreateForm((current) => ({ ...current, description: event.target.value }))
@@ -250,7 +257,7 @@ export function ShelterListingsPage() {
               </div>
               <div className="sm:col-span-2">
                 <Button type="submit" loading={createMutation.isPending}>
-                  განცხადების შექმნა
+                  {t('portal.listings.createSubmit')}
                 </Button>
               </div>
             </form>
@@ -260,43 +267,42 @@ export function ShelterListingsPage() {
 
       <FilterBar>
         <div className="w-52">
-          <Field label="სტატუსი" htmlFor="listing-filter">
-            <select
+          <Field label={t('common.status')} htmlFor="listing-filter">
+            <Select
               id="listing-filter"
-              className={inputClass}
               value={status}
               onChange={(event) => {
                 setStatus(event.target.value as AdoptionListingStatus | '')
                 setPage(1)
               }}
             >
-              <option value="">ყველა</option>
-              <option value="Active">აქტიური</option>
-              <option value="Paused">შეჩერებული</option>
-              <option value="Adopted">გაშვილებული</option>
-              <option value="Withdrawn">გაუქმებული</option>
-            </select>
+              <option value="">{t('common.all')}</option>
+              <option value="Active">{t('status.Active')}</option>
+              <option value="Paused">{t('status.Paused')}</option>
+              <option value="Adopted">{t('status.Adopted')}</option>
+              <option value="Withdrawn">{t('status.Withdrawn')}</option>
+            </Select>
           </Field>
         </div>
         <Button variant="secondary" onClick={() => void listings.refetch()}>
-          განახლება
+          {t('common.refresh')}
         </Button>
       </FilterBar>
 
-      {listings.isLoading && <Spinner label="განცხადებები იტვირთება…" />}
+      {listings.isLoading && <Spinner label={t('portal.common.listingsLoading')} />}
 
       {listings.isError && (
-        <Alert title="განცხადებები ვერ ჩაიტვირთა">
+        <Alert title={t('portal.common.listingsLoadError')}>
           <p>{getErrorMessage(listings.error)}</p>
           <Button variant="secondary" className="mt-3" onClick={() => void listings.refetch()}>
-            ხელახლა ცდა
+            {t('common.retry')}
           </Button>
         </Alert>
       )}
 
       {listings.data && listings.data.items.length === 0 && (
-        <EmptyState title="განცხადებები არ არის">
-          შექმენი პირველი ადოპციის განცხადება ზემოთა ღილაკით.
+        <EmptyState title={t('portal.listings.emptyTitle')}>
+          {t('portal.listings.emptyText')}
         </EmptyState>
       )}
 
@@ -305,11 +311,11 @@ export function ShelterListingsPage() {
           <TableWrapper>
             <thead>
               <tr>
-                <Th>ცხოველი</Th>
-                <Th>ქალაქი / საფასური</Th>
-                <Th>სტატუსი</Th>
-                <Th>გამოქვეყნდა</Th>
-                <Th className="text-right">მოქმედება</Th>
+                <Th>{t('portal.listings.columnPet')}</Th>
+                <Th>{t('portal.listings.columnCityFee')}</Th>
+                <Th>{t('common.status')}</Th>
+                <Th>{t('portal.listings.columnPublished')}</Th>
+                <Th className="text-right">{t('portal.common.columnActions')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -323,7 +329,7 @@ export function ShelterListingsPage() {
                         {listing.breed ? ` · ${listing.breed}` : ''}
                       </div>
                       <div className="text-xs text-fg-muted">
-                        ID {listing.id} · ცხოველი #{listing.petId}
+                        {t('portal.listings.idAndPet', { id: listing.id, petId: listing.petId })}
                       </div>
                     </Td>
                     <Td>
@@ -332,7 +338,9 @@ export function ShelterListingsPage() {
                         {formatMoney(listing.adoptionFee, listing.currency)}
                       </div>
                       {listing.isUrgent && (
-                        <div className="text-xs font-semibold text-warning">სასწრაფო</div>
+                        <div className="text-xs font-semibold text-warning">
+                          {t('portal.listings.urgent')}
+                        </div>
                       )}
                     </Td>
                     <Td>
@@ -342,7 +350,7 @@ export function ShelterListingsPage() {
                       <div className="text-xs">{formatDate(listing.publishedAt)}</div>
                       {listing.closedAt && (
                         <div className="text-xs text-fg-muted">
-                          დახურვა: {formatDate(listing.closedAt)}
+                          {t('portal.listings.closedAt', { date: formatDate(listing.closedAt) })}
                         </div>
                       )}
                     </Td>
@@ -352,7 +360,7 @@ export function ShelterListingsPage() {
                           to={`/shelter/listings/${listing.id}/applications`}
                           className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-2"
                         >
-                          განაცხადები
+                          {t('portal.common.applications')}
                         </Link>
                         {(listing.status === 'Active' || listing.status === 'Paused') && (
                           <Button
@@ -368,7 +376,7 @@ export function ShelterListingsPage() {
                               })
                             }
                           >
-                            რედაქტირება
+                            {t('portal.common.edit')}
                           </Button>
                         )}
                         {listing.status === 'Active' && (
@@ -378,7 +386,7 @@ export function ShelterListingsPage() {
                             loading={actionMutation.isPending}
                             onClick={() => actionMutation.mutate({ id: listing.id, action: 'pause' })}
                           >
-                            შეჩერება
+                            {t('portal.listings.pause')}
                           </Button>
                         )}
                         {listing.status === 'Paused' && (
@@ -387,7 +395,7 @@ export function ShelterListingsPage() {
                             loading={actionMutation.isPending}
                             onClick={() => actionMutation.mutate({ id: listing.id, action: 'resume' })}
                           >
-                            განახლება
+                            {t('portal.listings.resume')}
                           </Button>
                         )}
                         {(listing.status === 'Active' || listing.status === 'Paused') && (
@@ -395,13 +403,9 @@ export function ShelterListingsPage() {
                             variant="danger"
                             className="px-3 py-1.5 text-xs"
                             loading={actionMutation.isPending}
-                            onClick={() => {
-                              if (window.confirm('ნამდვილად გსურს განცხადების გაუქმება?')) {
-                                actionMutation.mutate({ id: listing.id, action: 'withdraw' })
-                              }
-                            }}
+                            onClick={() => setToWithdraw(listing.id)}
                           >
-                            გაუქმება
+                            {t('portal.listings.withdraw')}
                           </Button>
                         )}
                       </div>
@@ -413,10 +417,9 @@ export function ShelterListingsPage() {
                       <td colSpan={5} className="border-b border-line bg-surface-2 px-4 py-4">
                         <form className="flex flex-wrap items-end gap-3" onSubmit={submitEdit}>
                           <div className="w-40">
-                            <Field label="ქალაქი *" htmlFor={`edit-city-${listing.id}`}>
-                              <input
+                            <Field label={t('portal.common.cityRequiredLabel')} htmlFor={`edit-city-${listing.id}`}>
+                              <Input
                                 id={`edit-city-${listing.id}`}
-                                className={inputClass}
                                 value={edit.city}
                                 onChange={(event) =>
                                   setEdit((current) =>
@@ -427,10 +430,9 @@ export function ShelterListingsPage() {
                             </Field>
                           </div>
                           <div className="w-40">
-                            <Field label="საფასური (GEL)" htmlFor={`edit-fee-${listing.id}`}>
-                              <input
+                            <Field label={t('portal.listings.feeLabel')} htmlFor={`edit-fee-${listing.id}`}>
+                              <Input
                                 id={`edit-fee-${listing.id}`}
-                                className={inputClass}
                                 inputMode="decimal"
                                 value={edit.adoptionFee}
                                 onChange={(event) =>
@@ -444,10 +446,9 @@ export function ShelterListingsPage() {
                             </Field>
                           </div>
                           <div className="min-w-64 flex-1">
-                            <Field label="აღწერა" htmlFor={`edit-description-${listing.id}`}>
-                              <input
+                            <Field label={t('portal.common.description')} htmlFor={`edit-description-${listing.id}`}>
+                              <Input
                                 id={`edit-description-${listing.id}`}
-                                className={inputClass}
                                 value={edit.description}
                                 onChange={(event) =>
                                   setEdit((current) =>
@@ -472,13 +473,13 @@ export function ShelterListingsPage() {
                                 )
                               }
                             />
-                            სასწრაფო
+                            {t('portal.listings.urgent')}
                           </label>
                           <Button type="submit" loading={updateMutation.isPending}>
-                            შენახვა
+                            {t('common.save')}
                           </Button>
                           <Button type="button" variant="ghost" onClick={() => setEdit(null)}>
-                            გაუქმება
+                            {t('portal.listings.withdraw')}
                           </Button>
                         </form>
                       </td>
@@ -496,6 +497,19 @@ export function ShelterListingsPage() {
           />
         </>
       )}
+
+      <ConfirmDialog
+        open={toWithdraw !== null}
+        onClose={() => setToWithdraw(null)}
+        onConfirm={() =>
+          toWithdraw !== null && actionMutation.mutate({ id: toWithdraw, action: 'withdraw' })
+        }
+        title={t('portal.listings.withdraw')}
+        description={t('portal.listings.withdrawConfirm')}
+        confirmLabel={t('portal.listings.withdraw')}
+        tone="danger"
+        loading={actionMutation.isPending}
+      />
     </div>
   )
 }

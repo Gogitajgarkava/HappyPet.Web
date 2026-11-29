@@ -1,63 +1,78 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { getDueVaccinations } from '../api/vaccinations'
 import { getErrorMessage } from '../api/client'
-import { Alert, Button, Field, PageHeader, Spinner, inputClass } from '../components/ui'
+import {
+  Alert,
+  Button,
+  Field,
+  PageHeader,
+  Select,
+  Spinner,
+} from '../components/ui'
 import { EmptyState, TableWrapper, Td, Th, formatDate } from '../components/portal'
 
 export function DueVaccinationsPage() {
+  const { t } = useTranslation()
   const [daysAhead, setDaysAhead] = useState(30)
 
   const due = useQuery({
     queryKey: ['vaccinations', 'due', daysAhead],
+    placeholderData: keepPreviousData,
     queryFn: () => getDueVaccinations(daysAhead),
   })
 
   return (
     <div>
       <PageHeader
-        title="მოახლოებული ვაქცინაციები"
-        description="შენი ცხოველების ვაქცინაციები, რომელთა ვადაც უახლოეს პერიოდში იწურება."
+        title={t('health.dueVaccinations.title')}
+        description={t('health.dueVaccinations.description')}
         action={
           <Link
             to="/reminders"
             className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
           >
-            შეხსენებები
+            {t('nav.reminders')}
           </Link>
         }
       />
 
       <div className="mb-4 max-w-xs">
-        <Field label="პერიოდი" htmlFor="due-days">
-          <select
+        <Field label={t('health.dueVaccinations.period')} htmlFor="due-days">
+          <Select
             id="due-days"
-            className={inputClass}
             value={daysAhead}
             onChange={(event) => setDaysAhead(Number(event.target.value))}
           >
-            <option value={7}>უახლოესი 7 დღე</option>
-            <option value={30}>უახლოესი 30 დღე</option>
-            <option value={90}>უახლოესი 90 დღე</option>
-          </select>
+            <option value={7}>
+              {t('health.dueVaccinations.periodDays', { count: 7 })}
+            </option>
+            <option value={30}>
+              {t('health.dueVaccinations.periodDays', { count: 30 })}
+            </option>
+            <option value={90}>
+              {t('health.dueVaccinations.periodDays', { count: 90 })}
+            </option>
+          </Select>
         </Field>
       </div>
 
-      {due.isLoading && <Spinner label="ვაქცინაციები იტვირთება…" />}
+      {due.isLoading && <Spinner label={t('health.dueVaccinations.loading')} />}
 
       {due.isError && (
-        <Alert title="მონაცემები ვერ ჩაიტვირთა">
+        <Alert title={t('health.dueVaccinations.loadError')}>
           <p>{getErrorMessage(due.error)}</p>
           <Button variant="secondary" className="mt-3" onClick={() => void due.refetch()}>
-            ხელახლა ცდა
+            {t('common.retry')}
           </Button>
         </Alert>
       )}
 
       {due.data && due.data.length === 0 && (
-        <EmptyState title="მოახლოებული ვაქცინაციები არ არის">
-          ამ პერიოდში ვაქცინაციის ვადა არცერთ ცხოველს არ ეწურება.
+        <EmptyState title={t('health.dueVaccinations.emptyTitle')}>
+          {t('health.dueVaccinations.emptyHint')}
         </EmptyState>
       )}
 
@@ -65,11 +80,11 @@ export function DueVaccinationsPage() {
         <TableWrapper>
           <thead>
             <tr>
-              <Th>ცხოველი</Th>
-              <Th>ვაქცინა</Th>
-              <Th>ვადა</Th>
-              <Th>დარჩენილი დღეები</Th>
-              <Th className="text-right">მოქმედება</Th>
+              <Th>{t('health.dueVaccinations.table.pet')}</Th>
+              <Th>{t('health.dueVaccinations.table.vaccine')}</Th>
+              <Th>{t('health.dueVaccinations.table.due')}</Th>
+              <Th>{t('health.dueVaccinations.table.remaining')}</Th>
+              <Th className="text-right">{t('health.dueVaccinations.table.actions')}</Th>
             </tr>
           </thead>
           <tbody>
@@ -87,11 +102,15 @@ export function DueVaccinationsPage() {
                 <Td>
                   {vaccination.isOverdue ? (
                     <span className="rounded-full bg-danger-bg px-2.5 py-1 text-xs font-semibold text-danger">
-                      ვადაგასული {Math.abs(vaccination.daysUntilDue ?? 0)} დღით
+                      {t('health.dueVaccinations.overdueDays', {
+                        count: Math.abs(vaccination.daysUntilDue ?? 0),
+                      })}
                     </span>
                   ) : (
                     <span className="rounded-full bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning">
-                      {vaccination.daysUntilDue} დღე
+                      {t('health.dueVaccinations.days', {
+                        count: vaccination.daysUntilDue ?? 0,
+                      })}
                     </span>
                   )}
                 </Td>
@@ -100,7 +119,7 @@ export function DueVaccinationsPage() {
                     to={`/pets/${vaccination.petId}/vaccinations`}
                     className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-2"
                   >
-                    ვაქცინაციები
+                    {t('health.dueVaccinations.vaccinations')}
                   </Link>
                 </Td>
               </tr>

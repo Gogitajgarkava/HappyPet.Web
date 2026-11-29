@@ -26,6 +26,9 @@ export interface UserResponse {
   isEmailVerified: boolean
   emailVerifiedAt: string | null
   address: string | null
+  isActive: boolean
+  deactivatedAt: string | null
+  deactivationReason: string | null
   profileImageUrl: string | null
   createdAt: string
 }
@@ -580,4 +583,106 @@ export interface CompleteMarketplaceListingRequest {
 export interface CompleteMarketplaceListingResponse {
   listing: MarketplaceListingResponse
   ownershipTransfer: OperatorTransferResponse
+}
+
+/* ------------------------------------------------------------------ */
+/* Admin                                                               */
+/* ------------------------------------------------------------------ */
+
+export type AdminAuditAction =
+  | 'UserRoleChanged'
+  | 'UserDeactivated'
+  | 'UserReactivated'
+  | 'ShelterVerified'
+  | 'ShelterUnverified'
+  | 'ShelterRoleGranted'
+  | 'MarketplaceListingBlocked'
+  | 'MarketplaceListingUnblocked'
+  | 'OwnershipTransferSynced'
+  | 'OwnershipTransferRejected'
+  | 'RemindersRunManually'
+
+export interface AdminPlatformStatsResponse {
+  users: {
+    total: number
+    active: number
+    deactivated: number
+    emailVerified: number
+    newLast7Days: number
+    /** Every role is present, zero included. */
+    byRole: Record<UserRole, number>
+  }
+  pets: {
+    total: number
+    lost: number
+    deceased: number
+    withMicrochip: number
+  }
+  marketplace: {
+    total: number
+    active: number
+    blocked: number
+    completed: number
+  }
+  adoption: {
+    activeListings: number
+    pendingApplications: number
+    completedAdoptions: number
+  }
+  shelters: {
+    total: number
+    verified: number
+    unverified: number
+  }
+  transfers: {
+    pending: number
+    synced: number
+    rejected: number
+    total: number
+  }
+}
+
+export interface AdminAuditLogResponse {
+  id: number
+  actorUserId: number
+  actorName: string
+  actorEmail: string
+  action: AdminAuditAction
+  targetType: string
+  targetId: number
+  details: string | null
+  reason: string | null
+  createdAt: string
+}
+
+export interface UpdateUserRoleRequest {
+  role: UserRole
+  reason?: string | null
+}
+
+export interface DeactivateUserRequest {
+  reason: string
+}
+
+export interface MarkPetDeceasedRequest {
+  deceasedAt?: string | null
+  deathCause?: string | null
+}
+
+export interface AirsAnimal {
+  id: string
+  microchipNumber: string
+  name: string
+  species: string
+  breed: string
+  gender: string
+  birthDate: string | null
+  color: string
+  distinguishingMarks: string
+  status: string
+}
+
+export interface AirsAnimalDetails {
+  animal: AirsAnimal
+  vaccinations: unknown[]
 }

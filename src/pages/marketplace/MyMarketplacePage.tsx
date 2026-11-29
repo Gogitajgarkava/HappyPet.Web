@@ -1,12 +1,20 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useNotify } from '../../hooks/useNotify'
 import { Link } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import {
   getMyMarketplaceListings,
   withdrawMarketplaceListing,
 } from '../../api/marketplace'
 import { getErrorMessage } from '../../api/client'
-import { Alert, Button, PageHeader, Spinner } from '../../components/ui'
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  PageHeader,
+  Spinner,
+} from '../../components/ui'
 import {
   EmptyState,
   Pagination,
@@ -20,19 +28,23 @@ import {
 import { speciesLabels } from '../../components/public'
 
 export function MyMarketplacePage() {
+  const { t } = useTranslation()
   const [page, setPage] = useState(1)
+  const [toWithdraw, setToWithdraw] = useState<number | null>(null)
   const queryClient = useQueryClient()
-  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
+  const setMessage = useNotify()
 
   const listings = useQuery({
     queryKey: ['marketplace', 'my', page],
+    placeholderData: keepPreviousData,
     queryFn: () => getMyMarketplaceListings(page, 15),
   })
 
   const withdrawMutation = useMutation({
     mutationFn: (id: number) => withdrawMarketplaceListing(id),
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'განცხადება გაუქმდა.' })
+      setMessage({ tone: 'success', text: t('listing.withdrawn') })
+      setToWithdraw(null)
       await queryClient.invalidateQueries({ queryKey: ['marketplace'] })
     },
     onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
@@ -41,46 +53,40 @@ export function MyMarketplacePage() {
   return (
     <div>
       <PageHeader
-        title="ჩემი განცხადებები"
-        description="ბაზარზე გამოქვეყნებული განცხადებების მართვა."
+        title={t('account.myListings.title')}
+        description={t('account.myListings.description')}
         action={
           <div className="flex gap-2">
             <Link
               to="/marketplace"
               className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
             >
-              ბაზარი
+              {t('site.nav.marketplace')}
             </Link>
             <Link
               to="/marketplace/new"
               className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-sm hover:bg-brand-hover"
             >
-              + ახალი განცხადება
+              {t('account.myListings.newListing')}
             </Link>
           </div>
         }
       />
 
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
-        </div>
-      )}
-
-      {listings.isLoading && <Spinner label="განცხადებები იტვირთება…" />}
+      {listings.isLoading && <Spinner label={t('account.myListings.loading')} />}
 
       {listings.isError && (
-        <Alert title="განცხადებები ვერ ჩაიტვირთა">
+        <Alert title={t('account.myListings.loadError')}>
           <p>{getErrorMessage(listings.error)}</p>
           <Button variant="secondary" className="mt-3" onClick={() => void listings.refetch()}>
-            ხელახლა ცდა
+            {t('common.retry')}
           </Button>
         </Alert>
       )}
 
       {listings.data && listings.data.items.length === 0 && (
-        <EmptyState title="განცხადებები არ არის">
-          გამოაქვეყნე პირველი განცხადება ბაზარზე.
+        <EmptyState title={t('account.myListings.empty')}>
+          {t('account.myListings.emptyHint')}
         </EmptyState>
       )}
 
@@ -89,12 +95,12 @@ export function MyMarketplacePage() {
           <TableWrapper>
             <thead>
               <tr>
-                <Th>ცხოველი</Th>
-                <Th>ტიპი / ფასი</Th>
-                <Th>ქალაქი</Th>
-                <Th>სტატუსი</Th>
-                <Th>შექმნა / ვადა</Th>
-                <Th className="text-right">მოქმედება</Th>
+                <Th>{t('account.myListings.colPet')}</Th>
+                <Th>{t('account.myListings.colTypePrice')}</Th>
+                <Th>{t('common.city')}</Th>
+                <Th>{t('common.status')}</Th>
+                <Th>{t('account.myListings.colCreatedExpires')}</Th>
+                <Th className="text-right">{t('account.myListings.colActions')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -109,11 +115,11 @@ export function MyMarketplacePage() {
                     <div className="text-xs text-fg-muted">ID {listing.id}</div>
                   </Td>
                   <Td>
-                    <div>{listing.listingType === 'Sale' ? 'იყიდება' : 'უსასყიდლოდ'}</div>
+                    <div>{t(`listingType.${listing.listingType}`)}</div>
                     <div className="text-xs text-fg-muted">
                       {listing.listingType === 'Sale'
                         ? formatMoney(listing.price, listing.currency)
-                        : '—'}
+                        : t('common.none')}
                     </div>
                   </Td>
                   <Td>{listing.city}</Td>
@@ -130,7 +136,7 @@ export function MyMarketplacePage() {
                         to={`/marketplace/${listing.id}`}
                         className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-2"
                       >
-                        ნახვა
+                        {t('account.myListings.view')}
                       </Link>
                       {listing.status === 'Active' && (
                         <>
@@ -138,19 +144,15 @@ export function MyMarketplacePage() {
                             to={`/marketplace/${listing.id}/edit`}
                             className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-2"
                           >
-                            რედაქტირება
+                            {t('listing.edit')}
                           </Link>
                           <Button
                             variant="danger"
                             className="px-3 py-1.5 text-xs"
                             loading={withdrawMutation.isPending}
-                            onClick={() => {
-                              if (window.confirm('განცხადება გაუქმდება. გავაგრძელოთ?')) {
-                                withdrawMutation.mutate(listing.id)
-                              }
-                            }}
+                            onClick={() => setToWithdraw(listing.id)}
                           >
-                            გაუქმება
+                            {t('listing.withdraw')}
                           </Button>
                         </>
                       )}
@@ -168,6 +170,17 @@ export function MyMarketplacePage() {
           />
         </>
       )}
+
+      <ConfirmDialog
+        open={toWithdraw !== null}
+        onClose={() => setToWithdraw(null)}
+        onConfirm={() => toWithdraw !== null && withdrawMutation.mutate(toWithdraw)}
+        title={t('listing.withdraw')}
+        description={t('account.myListings.withdrawConfirm')}
+        confirmLabel={t('listing.withdraw')}
+        tone="danger"
+        loading={withdrawMutation.isPending}
+      />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { getMyReminders } from '../api/vaccinations'
 import { getErrorMessage } from '../api/client'
 import { Alert, Button, PageHeader, Spinner } from '../components/ui'
@@ -16,42 +17,44 @@ import {
 } from '../components/portal'
 
 export function RemindersPage() {
+  const { t } = useTranslation()
   const [page, setPage] = useState(1)
 
   const reminders = useQuery({
     queryKey: ['reminders', 'my', page],
+    placeholderData: keepPreviousData,
     queryFn: () => getMyReminders(page, 15),
   })
 
   return (
     <div>
       <PageHeader
-        title="შეხსენებები"
-        description="ვაქცინაციის ვადებზე გაგზავნილი და დაგეგმილი ელ-ფოსტის შეხსენებები."
+        title={t('health.reminders.title')}
+        description={t('health.reminders.description')}
         action={
           <Link
             to="/vaccinations/due"
             className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
           >
-            მოახლოებული ვაქცინაციები
+            {t('health.reminders.upcomingLink')}
           </Link>
         }
       />
 
-      {reminders.isLoading && <Spinner label="შეხსენებები იტვირთება…" />}
+      {reminders.isLoading && <Spinner label={t('health.reminders.loading')} />}
 
       {reminders.isError && (
-        <Alert title="შეხსენებები ვერ ჩაიტვირთა">
+        <Alert title={t('health.reminders.loadError')}>
           <p>{getErrorMessage(reminders.error)}</p>
           <Button variant="secondary" className="mt-3" onClick={() => void reminders.refetch()}>
-            ხელახლა ცდა
+            {t('common.retry')}
           </Button>
         </Alert>
       )}
 
       {reminders.data && reminders.data.items.length === 0 && (
-        <EmptyState title="შეხსენებები არ არის">
-          როცა ცხოველს ვაქცინაციის ვადა დაუახლოვდება, შეხსენება აქ გამოჩნდება.
+        <EmptyState title={t('health.reminders.emptyTitle')}>
+          {t('health.reminders.emptyHint')}
         </EmptyState>
       )}
 
@@ -60,11 +63,11 @@ export function RemindersPage() {
           <TableWrapper>
             <thead>
               <tr>
-                <Th>ცხოველი / ვაქცინა</Th>
-                <Th>ვადა</Th>
-                <Th>დაგეგმილი</Th>
-                <Th>სტატუსი</Th>
-                <Th>გაგზავნა</Th>
+                <Th>{t('health.reminders.table.petVaccine')}</Th>
+                <Th>{t('health.reminders.table.due')}</Th>
+                <Th>{t('health.reminders.table.scheduled')}</Th>
+                <Th>{t('health.reminders.table.status')}</Th>
+                <Th>{t('health.reminders.table.sent')}</Th>
               </tr>
             </thead>
             <tbody>
@@ -90,7 +93,7 @@ export function RemindersPage() {
                   <Td>
                     {formatDateTime(reminder.sentAt)}
                     <div className="text-xs text-fg-muted">
-                      ცდები: {reminder.attemptCount}
+                      {t('health.reminders.attempts', { count: reminder.attemptCount })}
                     </div>
                     {reminder.lastError && (
                       <div className="text-xs text-danger">{reminder.lastError}</div>

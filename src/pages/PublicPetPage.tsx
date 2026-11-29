@@ -1,4 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { ArrowRight } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { getPublicPetProfile } from '../api/pets'
 import { getErrorMessage } from '../api/client'
@@ -13,6 +15,7 @@ import {
 } from '../components/public'
 
 export function PublicPetPage() {
+  const { t } = useTranslation()
   const { token } = useParams()
   const profileQuery = useQuery({
     queryKey: ['public-pet', token],
@@ -24,7 +27,7 @@ export function PublicPetPage() {
   if (profileQuery.isLoading) {
     return (
       <div className="mx-auto max-w-3xl">
-        <Spinner label="საჯარო პროფილი იტვირთება…" />
+        <Spinner label={t('health.publicPet.loading')} />
       </div>
     )
   }
@@ -32,10 +35,10 @@ export function PublicPetPage() {
   if (profileQuery.isError || !profileQuery.data) {
     return (
       <div className="mx-auto max-w-xl">
-        <Alert title="საჯარო პროფილი ვერ მოიძებნა">
+        <Alert title={t('health.publicPet.loadError')}>
           <p>{getErrorMessage(profileQuery.error)}</p>
           <Link to="/" className="mt-3 inline-flex text-sm font-semibold text-brand">
-            მთავარ გვერდზე დაბრუნება
+            {t('health.publicPet.backHome')}
           </Link>
         </Alert>
       </div>
@@ -57,13 +60,13 @@ export function PublicPetPage() {
             iconClassName="text-9xl"
           />
           {pet.isLost && (
-            <div className="absolute inset-x-0 top-0 bg-warning-bg0 px-4 py-2 text-center text-sm font-bold text-white">
-              ⚠️ ცხოველი დაკარგულია — დაგვეხმარე დაბრუნებაში
+            <div className="absolute inset-x-0 top-0 bg-warning px-4 py-2 text-center text-sm font-bold text-white dark:text-warning-bg">
+              {t('health.publicPet.lostBanner')}
             </div>
           )}
           {pet.isDeceased && (
             <div className="absolute inset-x-0 top-0 bg-fg px-4 py-2 text-center text-sm font-bold text-bg">
-              გარდაცვლილი
+              {t('health.publicPet.deceased')}
             </div>
           )}
         </div>
@@ -72,7 +75,7 @@ export function PublicPetPage() {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-                HappyPet · საჯარო პროფილი
+                {t('health.publicPet.eyebrow')}
               </p>
               <h1 className="mt-1 text-3xl font-black tracking-tight text-fg">{pet.name}</h1>
               <p className="mt-1 text-sm text-fg-muted">
@@ -86,41 +89,64 @@ export function PublicPetPage() {
                 href={`tel:${pet.contactPhone}`}
                 className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg hover:bg-brand-hover"
               >
-                📞 დაკავშირება
+                {t('health.publicPet.contact')}
               </a>
             )}
           </div>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            <Info label="ზომა" value={pet.size ? sizeLabels[pet.size] : '—'} />
-            <Info label="ფერი" value={pet.color || '—'} />
-            <Info label="სტერილიზაცია" value={pet.isSterilized ? 'კი' : 'არა'} />
-            <Info label="ვაქცინაცია" value={pet.vaccinations.isVaccinated ? 'კი' : 'არა'} />
+            <Info
+              label={t('health.publicPet.labels.size')}
+              value={pet.size ? sizeLabels[pet.size] : '—'}
+            />
+            <Info label={t('health.publicPet.labels.color')} value={pet.color || '—'} />
+            <Info
+              label={t('health.publicPet.labels.sterilized')}
+              value={pet.isSterilized ? t('common.yes') : t('common.no')}
+            />
+            <Info
+              label={t('health.publicPet.labels.vaccinated')}
+              value={pet.vaccinations.isVaccinated ? t('common.yes') : t('common.no')}
+            />
             {pet.distinguishingMarks && (
-              <Info label="განმასხვავებელი ნიშნები" value={pet.distinguishingMarks} className="sm:col-span-2" />
+              <Info
+                label={t('health.publicPet.labels.marks')}
+                value={pet.distinguishingMarks}
+                className="sm:col-span-2"
+              />
             )}
             {pet.isLost && (
               <>
-                <Info label="ბოლო ნახვა" value={formatDate(pet.lastSeenAt)} />
-                <Info label="ბოლო ადგილი" value={pet.lastSeenAddress || '—'} />
+                <Info
+                  label={t('health.publicPet.labels.lastSeen')}
+                  value={formatDate(pet.lastSeenAt)}
+                />
+                <Info
+                  label={t('health.publicPet.labels.lastPlace')}
+                  value={pet.lastSeenAddress || '—'}
+                />
               </>
             )}
           </div>
 
           {pet.vaccinations.isVaccinated && (
             <div className="mt-5 rounded-2xl border border-brand-ring bg-brand-subtle p-4 text-sm text-brand-subtle-fg">
-              <p className="font-semibold">ვაქცინაციის სტატუსი</p>
+              <p className="font-semibold">{t('health.publicPet.vaccinationStatus')}</p>
               <p className="mt-1">
-                {pet.vaccinations.count} ჩანაწერი
+                {t('health.publicPet.records', { count: pet.vaccinations.count })}
                 {pet.vaccinations.lastVaccinatedAt
-                  ? ` · ბოლო: ${formatDate(pet.vaccinations.lastVaccinatedAt)}`
+                  ? ` · ${t('health.publicPet.last', {
+                      date: formatDate(pet.vaccinations.lastVaccinatedAt),
+                    })}`
                   : ''}
                 {pet.vaccinations.nextDueAt
-                  ? ` · შემდეგი: ${formatDate(pet.vaccinations.nextDueAt)}`
+                  ? ` · ${t('health.publicPet.next', {
+                      date: formatDate(pet.vaccinations.nextDueAt),
+                    })}`
                   : ''}
               </p>
               {pet.vaccinations.isOverdue && (
-                <p className="mt-1 font-semibold text-warning">⚠️ ვაქცინაციის ვადა გასულია</p>
+                <p className="mt-1 font-semibold text-warning">{t('health.publicPet.overdue')}</p>
               )}
             </div>
           )}
@@ -139,9 +165,13 @@ export function PublicPetPage() {
           )}
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-sm text-fg-muted">
-            <span>ეს პროფილი საჯაროდ გაზიარებულია HappyPet-ის მფლობელის მიერ.</span>
-            <Link to="/" className="font-semibold text-brand hover:underline">
-              HappyPet →
+            <span>{t('health.publicPet.sharedBy')}</span>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1 font-semibold text-brand hover:underline"
+            >
+              HappyPet
+              <ArrowRight aria-hidden className="size-3.5" />
             </Link>
           </div>
         </div>
@@ -152,7 +182,7 @@ export function PublicPetPage() {
           to="/lost"
           className="inline-flex rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
         >
-          დაკარგული ცხოველების გვერდი
+          {t('health.publicPet.lostPetsPage')}
         </Link>
       </div>
     </div>

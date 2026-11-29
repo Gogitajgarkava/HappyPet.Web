@@ -1,5 +1,8 @@
 import { apiRequest } from './client'
 import type {
+  AdminAuditAction,
+  AdminAuditLogResponse,
+  AdminPlatformStatsResponse,
   AdminShelterDashboardResponse,
   ListingStatus,
   MarketplaceListingResponse,
@@ -11,6 +14,8 @@ import type {
   RejectOwnershipTransferRequest,
   ReminderRunResponse,
   ShelterProfileResponse,
+  UpdateUserRoleRequest,
+  DeactivateUserRequest,
   UserResponse,
   UserRole,
 } from '../types/api'
@@ -32,6 +37,51 @@ export interface AdminUserFilters {
   role?: UserRole | ''
   page?: number
   pageSize?: number
+}
+
+/** Every admin-overview counter in one request. */
+export function getAdminPlatformStats() {
+  return apiRequest<AdminPlatformStatsResponse>('/api/v1/admin/stats')
+}
+
+export function changeUserRole(userId: number, payload: UpdateUserRoleRequest) {
+  return apiRequest<UserResponse>(`/api/v1/admin/users/${userId}/role`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deactivateUser(userId: number, payload: DeactivateUserRequest) {
+  return apiRequest<UserResponse>(`/api/v1/admin/users/${userId}/deactivate`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function reactivateUser(userId: number) {
+  return apiRequest<UserResponse>(`/api/v1/admin/users/${userId}/reactivate`, {
+    method: 'POST',
+  })
+}
+
+export interface AuditLogFilters {
+  action?: AdminAuditAction | ''
+  actorUserId?: number | null
+  targetType?: string
+  page?: number
+  pageSize?: number
+}
+
+export function getAdminAuditLog(filters: AuditLogFilters = {}) {
+  return apiRequest<PagedResult<AdminAuditLogResponse>>(
+    `/api/v1/admin/audit-log${toQuery({
+      action: filters.action,
+      actorUserId: filters.actorUserId,
+      targetType: filters.targetType,
+      page: filters.page ?? 1,
+      pageSize: filters.pageSize ?? 20,
+    })}`,
+  )
 }
 
 export function getAdminUsers(filters: AdminUserFilters = {}) {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { BadgeCheck, Heart, Home, MapPin } from 'lucide-react'
 import { getAdoptionListings, type PublicAdoptionFilters } from '../../api/shelter'
@@ -108,6 +108,7 @@ export function AdoptionsPage() {
 
   const listings = useQuery({
     queryKey: ['adoptions', 'listings', filters, page],
+    placeholderData: keepPreviousData,
     queryFn: () => getAdoptionListings({ ...filters, page, pageSize: PAGE_SIZE }),
   })
 

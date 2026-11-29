@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { BadgeCheck, Home, Mail, MapPin, Phone } from 'lucide-react'
 import { getShelters, type ShelterFilters } from '../../api/shelter'
@@ -81,6 +81,7 @@ export function SheltersPage() {
 
   const shelters = useQuery({
     queryKey: ['shelters', filters, page],
+    placeholderData: keepPreviousData,
     queryFn: () => getShelters({ ...filters, page, pageSize: PAGE_SIZE }),
   })
 

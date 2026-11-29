@@ -1,15 +1,29 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { createPet, getPet, updatePet } from '../../api/pets'
 import { getErrorMessage } from '../../api/client'
-import { Alert, Button, Card, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
+import { getAirsAnimalByMicrochip } from '../../api/airs'
+import {
+  Alert,
+  Button,
+  Card,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+  Spinner,
+  Textarea,
+} from '../../components/ui'
 import {
   genderLabels,
   sizeLabels,
   speciesLabels,
 } from '../../components/public'
+import { PET_GENDERS, PET_SIZES, PET_SPECIES } from '../../types/petOptions'
 import type {
+  AirsAnimal,
   CreatePetRequest,
   PetGender,
   PetSize,
@@ -32,6 +46,7 @@ const emptyForm: CreatePetRequest = {
 }
 
 export function PetFormPage() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const petId = id ? Number(id) : null
   const isEdit = petId !== null && !Number.isNaN(petId)
@@ -39,6 +54,27 @@ export function PetFormPage() {
   const queryClient = useQueryClient()
   const [form, setForm] = useState<CreatePetRequest>(emptyForm)
   const [message, setMessage] = useState<string | null>(null)
+  const [airsNotice, setAirsNotice] = useState<string | null>(null)
+
+  const airsMutation = useMutation({
+    mutationFn: (microchip: string) => getAirsAnimalByMicrochip(microchip),
+    onSuccess: ({ animal }) => {
+      setForm((current) => applyAirsAnimal(current, animal))
+      setAirsNotice(t('pets.form.airsFilled'))
+    },
+    onError: (error) => setMessage(getErrorMessage(error)),
+  })
+
+  function lookupAirs() {
+    setMessage(null)
+    setAirsNotice(null)
+    const microchip = form.microchipNumber.trim()
+    if (!microchip) {
+      setMessage(t('pets.form.airsMicrochipRequired'))
+      return
+    }
+    airsMutation.mutate(microchip)
+  }
 
   const petQuery = useQuery({
     queryKey: ['pet', petId],
@@ -86,7 +122,7 @@ export function PetFormPage() {
     event.preventDefault()
     setMessage(null)
     if (!form.name.trim()) {
-      setMessage('სახელი სავალდებულოა.')
+      setMessage(t('pets.form.nameRequired'))
       return
     }
 
@@ -103,14 +139,14 @@ export function PetFormPage() {
     })
   }
 
-  if (isEdit && petQuery.isLoading) return <Spinner label="ცხოველი იტვირთება…" />
+  if (isEdit && petQuery.isLoading) return <Spinner label={t('pets.loadingPet')} />
 
   if (isEdit && petQuery.isError) {
     return (
-      <Alert title="ცხოველი ვერ ჩაიტვირთა">
+      <Alert title={t('pets.loadError')}>
         <p>{getErrorMessage(petQuery.error)}</p>
         <Link to="/pets" className="mt-3 inline-flex text-sm font-semibold text-brand">
-          ჩემი ცხოველების სია
+          {t('pets.myPetsLink')}
         </Link>
       </Alert>
     )
@@ -119,14 +155,14 @@ export function PetFormPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title={isEdit ? 'ცხოველის რედაქტირება' : 'ახალი ცხოველის დამატება'}
-        description="მიუთითე ცხოველის ძირითადი მონაცემები. ფოტოები და საჯარო პროფილი შენახვის შემდეგ დაემატება."
+        title={isEdit ? t('pets.form.editTitle') : t('pets.form.createTitle')}
+        description={t('pets.form.description')}
         action={
           <Link
             to={isEdit ? `/pets/${petId}` : '/pets'}
             className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
           >
-            უკან
+            {t('common.back')}
           </Link>
         }
       />
@@ -136,105 +172,117 @@ export function PetFormPage() {
           <Alert>{message}</Alert>
         </div>
       )}
+      {airsNotice && !message && (
+        <div className="mb-4">
+          <Alert tone="success">{airsNotice}</Alert>
+        </div>
+      )}
 
       <Card>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
-          <Field label="სახელი *" htmlFor="pet-name">
-            <input
+          <Field label={t('pets.form.name')} htmlFor="pet-name">
+            <Input
               id="pet-name"
-              className={inputClass}
               value={form.name}
               onChange={(event) => update('name', event.target.value)}
               required
             />
           </Field>
-          <Field label="მიკროჩიპის ნომერი *" htmlFor="pet-microchip">
-            <input
-              id="pet-microchip"
-              className={inputClass}
-              value={form.microchipNumber}
-              onChange={(event) => update('microchipNumber', event.target.value)}
-            />
+          <Field
+            label={t('pets.form.microchip')}
+            htmlFor="pet-microchip"
+            hint={t('pets.form.airsLookupHint')}
+          >
+            <div className="flex gap-2">
+              <Input
+                id="pet-microchip"
+                value={form.microchipNumber}
+                onChange={(event) => update('microchipNumber', event.target.value)}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                className="shrink-0"
+                loading={airsMutation.isPending}
+                onClick={lookupAirs}
+              >
+                {t('pets.form.airsLookup')}
+              </Button>
+            </div>
           </Field>
-          <Field label="სახეობა *" htmlFor="pet-species">
-            <select
+          <Field label={t('pets.form.species')} htmlFor="pet-species">
+            <Select
               id="pet-species"
-              className={inputClass}
               value={form.species}
               onChange={(event) => update('species', event.target.value as PetSpecies)}
             >
-              {(Object.keys(speciesLabels) as PetSpecies[]).map((value) => (
+              {PET_SPECIES.map((value) => (
                 <option key={value} value={value}>
                   {speciesLabels[value]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
-          <Field label="ჯიში" htmlFor="pet-breed">
-            <input
+          <Field label={t('pets.form.breed')} htmlFor="pet-breed">
+            <Input
               id="pet-breed"
-              className={inputClass}
               value={form.breed ?? ''}
               onChange={(event) => update('breed', event.target.value)}
             />
           </Field>
-          <Field label="სქესი *" htmlFor="pet-gender">
-            <select
+          <Field label={t('pets.form.gender')} htmlFor="pet-gender">
+            <Select
               id="pet-gender"
-              className={inputClass}
               value={form.gender}
               onChange={(event) => update('gender', event.target.value as PetGender)}
             >
-              {(Object.keys(genderLabels) as PetGender[]).map((value) => (
+              {PET_GENDERS.map((value) => (
                 <option key={value} value={value}>
                   {genderLabels[value]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
-          <Field label="დაბადების თარიღი" htmlFor="pet-birth">
-            <input
+          <Field label={t('pets.form.birthDate')} htmlFor="pet-birth">
+            <Input
               id="pet-birth"
               type="date"
-              className={inputClass}
               value={form.birthDate ?? ''}
               onChange={(event) => update('birthDate', event.target.value)}
             />
           </Field>
-          <Field label="ფერი" htmlFor="pet-color">
-            <input
+          <Field label={t('pets.form.color')} htmlFor="pet-color">
+            <Input
               id="pet-color"
-              className={inputClass}
               value={form.color ?? ''}
               onChange={(event) => update('color', event.target.value)}
             />
           </Field>
-          <Field label="ზომა" htmlFor="pet-size">
-            <select
+          <Field label={t('pets.form.size')} htmlFor="pet-size">
+            <Select
               id="pet-size"
-              className={inputClass}
               value={form.size ?? ''}
               onChange={(event) =>
                 update('size', (event.target.value || null) as PetSize | null)
               }
             >
-              <option value="">არ არის მითითებული</option>
-              {(Object.keys(sizeLabels) as PetSize[]).map((value) => (
+              <option value="">{t('pets.form.sizeNotSpecified')}</option>
+              {PET_SIZES.map((value) => (
                 <option key={value} value={value}>
                   {sizeLabels[value]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <div className="sm:col-span-2">
             <Field
-              label="განმასხვავებელი ნიშნები"
+              label={t('pets.form.marks')}
               htmlFor="pet-marks"
-              hint="მაგ. თეთრი ლაქა მარჯვენა ყურზე."
+              hint={t('pets.form.marksHint')}
             >
-              <textarea
+              <Textarea
                 id="pet-marks"
-                className={`${inputClass} min-h-20`}
+                rows={3}
                 value={form.distinguishingMarks ?? ''}
                 onChange={(event) => update('distinguishingMarks', event.target.value)}
               />
@@ -248,14 +296,13 @@ export function PetFormPage() {
               checked={form.isSterilized}
               onChange={(event) => update('isSterilized', event.target.checked)}
             />
-            სტერილიზებული / კასტრირებული
+            {t('pets.form.sterilized')}
           </label>
           {form.isSterilized && (
-            <Field label="სტერილიზაციის თარიღი" htmlFor="pet-sterilized">
-              <input
+            <Field label={t('pets.form.sterilizedAt')} htmlFor="pet-sterilized">
+              <Input
                 id="pet-sterilized"
                 type="date"
-                className={inputClass}
                 value={form.sterilizedAt ?? ''}
                 onChange={(event) => update('sterilizedAt', event.target.value)}
               />
@@ -268,22 +315,41 @@ export function PetFormPage() {
               checked={Boolean(form.isLost)}
               onChange={(event) => update('isLost', event.target.checked)}
             />
-            ცხოველი დაკარგულია
+            {t('pets.form.isLost')}
           </label>
 
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" loading={mutation.isPending}>
-              {isEdit ? 'ცვლილებების შენახვა' : 'ცხოველის დამატება'}
+              {isEdit ? t('pets.form.saveChanges') : t('pets.form.addPet')}
             </Button>
             <Link
               to={isEdit ? `/pets/${petId}` : '/pets'}
               className="inline-flex items-center rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg hover:bg-surface-2"
             >
-              გაუქმება
+              {t('common.cancel')}
             </Link>
           </div>
         </form>
       </Card>
     </div>
   )
+}
+
+/** Merges AIRS registry data into the form, keeping user input where AIRS has nothing. */
+function applyAirsAnimal(current: CreatePetRequest, animal: AirsAnimal): CreatePetRequest {
+  const species = PET_SPECIES.find((value) => value.toLowerCase() === animal.species?.toLowerCase())
+  const gender = PET_GENDERS.find((value) => value.toLowerCase() === animal.gender?.toLowerCase())
+  return {
+    ...current,
+    name: animal.name || current.name,
+    microchipNumber: animal.microchipNumber || current.microchipNumber,
+    species: species ?? (animal.species ? 'Other' : current.species),
+    gender: gender ?? current.gender,
+    breed: animal.breed || current.breed,
+    color: animal.color || current.color,
+    distinguishingMarks: animal.distinguishingMarks || current.distinguishingMarks,
+    birthDate: animal.birthDate ? animal.birthDate.slice(0, 10) : current.birthDate,
+    isSterilized:
+      gender === 'Neutered' || gender === 'Spayed' ? true : current.isSterilized,
+  }
 }

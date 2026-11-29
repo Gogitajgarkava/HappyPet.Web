@@ -1,6 +1,7 @@
 import type {
   CreatePetRequest,
   LostPetResponse,
+  MarkPetDeceasedRequest,
   PagedResult,
   PetPhotoResponse,
   PetResponse,
@@ -122,4 +123,11 @@ export function getLostPets(filters: LostPetFilters = {}) {
 
 export function getPublicPetProfile(token: string) {
   return apiRequest<PublicPetProfileResponse>(`/api/v1/public/pets/${encodeURIComponent(token)}`)
+}
+
+export function markPetDeceased(id: number, payload: MarkPetDeceasedRequest) {
+  return apiRequest<PetResponse>(`/api/v1/pet/${id}/deceased`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
 }

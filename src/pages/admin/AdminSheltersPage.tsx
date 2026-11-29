@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { BadgeCheck, ExternalLink, Home, RefreshCw, ShieldOff } from 'lucide-react'
 import { getAdminShelters, unverifyShelter, verifyShelter } from '../../api/admin'
@@ -46,6 +46,7 @@ export function AdminSheltersPage() {
 
   const query = useQuery({
     queryKey: ['admin', 'shelters', { search: debouncedSearch, city: debouncedCity, verified, page }],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       getAdminShelters({
         search: debouncedSearch,

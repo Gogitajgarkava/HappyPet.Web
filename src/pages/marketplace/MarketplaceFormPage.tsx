@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   createMarketplaceListing,
@@ -9,8 +10,20 @@ import {
 import { getPetsByOwner } from '../../api/pets'
 import { getErrorMessage } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { Alert, Button, Card, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Card,
+  Field,
+  Input,
+  PageHeader,
+  Select,
+  Spinner,
+  Textarea,
+} from '../../components/ui'
 import { genderLabels, sizeLabels, speciesLabels } from '../../components/public'
+import { PET_GENDERS, PET_SIZES, PET_SPECIES } from '../../types/petOptions'
 import type {
   CreateMarketplaceListingRequest,
   ListingType,
@@ -39,6 +52,7 @@ const emptyForm: CreateMarketplaceListingRequest = {
 }
 
 export function MarketplaceFormPage() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const listingId = id ? Number(id) : null
   const isEdit = listingId !== null && !Number.isNaN(listingId)
@@ -130,12 +144,12 @@ export function MarketplaceFormPage() {
   function submit(event: FormEvent) {
     event.preventDefault()
     setMessage(null)
-    if (!form.petName.trim()) return setMessage('ცხოველის სახელი სავალდებულოა.')
-    if (!form.birthDate) return setMessage('დაბადების თარიღი სავალდებულოა.')
-    if (!form.city.trim()) return setMessage('ქალაქი სავალდებულოა.')
-    if (!form.contactPhone.trim()) return setMessage('საკონტაქტო ტელეფონი სავალდებულოა.')
+    if (!form.petName.trim()) return setMessage(t('account.listingForm.petNameRequired'))
+    if (!form.birthDate) return setMessage(t('validation.birthRequired'))
+    if (!form.city.trim()) return setMessage(t('account.listingForm.cityRequired'))
+    if (!form.contactPhone.trim()) return setMessage(t('account.listingForm.contactPhoneRequired'))
     if (form.listingType === 'Sale' && (!priceInput.trim() || Number(priceInput) <= 0)) {
-      return setMessage('გასაყიდი განცხადებისთვის დადებითი ფასი სავალდებულოა.')
+      return setMessage(t('account.listingForm.priceRequired'))
     }
 
     mutation.mutate({
@@ -151,23 +165,24 @@ export function MarketplaceFormPage() {
     })
   }
 
-  if (isEdit && listingQuery.isLoading) return <Spinner label="განცხადება იტვირთება…" />
+  if (isEdit && listingQuery.isLoading) return <Spinner label={t('account.listingForm.loading')} />
   if (isEdit && listingQuery.isError) {
-    return <Alert title="განცხადება ვერ ჩაიტვირთა">{getErrorMessage(listingQuery.error)}</Alert>
+    return <Alert title={t('account.listingForm.loadError')}>{getErrorMessage(listingQuery.error)}</Alert>
   }
 
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader
-        title={isEdit ? 'განცხადების რედაქტირება' : 'ახალი განცხადება ბაზარზე'}
-        description="შეგიძლია დააკავშირო რეგისტრირებული ცხოველი — მონაცემები ავტომატურად შეივსება."
+        title={isEdit ? t('account.listingForm.editTitle') : t('account.listingForm.newTitle')}
+        description={t('account.listingForm.subtitle')}
         action={
-          <Link
+          <ButtonLink
             to={isEdit ? `/marketplace/${listingId}` : '/marketplace'}
-            className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
+            variant="secondary"
+            className="rounded-pill"
           >
-            უკან
-          </Link>
+            {t('common.back')}
+          </ButtonLink>
         }
       />
 
@@ -181,106 +196,97 @@ export function MarketplaceFormPage() {
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
           <div className="sm:col-span-2">
             <Field
-              label="რეგისტრირებული ცხოველი (არასავალდებულო)"
+              label={t('account.listingForm.registeredPet')}
               htmlFor="listing-pet"
-              hint="დაკავშირებული ცხოველის მონაცემები გადაეცემა მყიდველს გარიგების დასრულებისას."
+              hint={t('account.listingForm.registeredPetHint')}
             >
-              <select
+              <Select
                 id="listing-pet"
-                className={inputClass}
                 value={form.petId ?? ''}
                 onChange={(event) => selectPet(event.target.value)}
               >
-                <option value="">დამოუკიდებელი განცხადება</option>
+                <option value="">{t('account.listingForm.standalone')}</option>
                 {petsQuery.data?.items.map((pet) => (
                   <option key={pet.id} value={pet.id}>
                     {pet.name} · {pet.microchipNumber}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
 
-          <Field label="ცხოველის სახელი *" htmlFor="listing-name">
-            <input
+          <Field label={t('account.listingForm.petName')} htmlFor="listing-name">
+            <Input
               id="listing-name"
-              className={inputClass}
               value={form.petName}
               onChange={(event) => update('petName', event.target.value)}
             />
           </Field>
-          <Field label="სახეობა *" htmlFor="listing-species">
-            <select
+          <Field label={t('account.listingForm.species')} htmlFor="listing-species">
+            <Select
               id="listing-species"
-              className={inputClass}
               value={form.species}
               onChange={(event) => update('species', event.target.value as PetSpecies)}
             >
-              {(Object.keys(speciesLabels) as PetSpecies[]).map((value) => (
+              {PET_SPECIES.map((value) => (
                 <option key={value} value={value}>
                   {speciesLabels[value]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
-          <Field label="ჯიში" htmlFor="listing-breed">
-            <input
+          <Field label={t('detail.breed')} htmlFor="listing-breed">
+            <Input
               id="listing-breed"
-              className={inputClass}
               value={form.breed ?? ''}
               onChange={(event) => update('breed', event.target.value)}
             />
           </Field>
-          <Field label="სქესი *" htmlFor="listing-gender">
-            <select
+          <Field label={t('account.listingForm.gender')} htmlFor="listing-gender">
+            <Select
               id="listing-gender"
-              className={inputClass}
               value={form.gender}
               onChange={(event) => update('gender', event.target.value as PetGender)}
             >
-              {(Object.keys(genderLabels) as PetGender[]).map((value) => (
+              {PET_GENDERS.map((value) => (
                 <option key={value} value={value}>
                   {genderLabels[value]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
-          <Field label="დაბადების თარიღი *" htmlFor="listing-birth" hint="მინიმუმ 8 კვირის">
-            <input
+          <Field label={t('account.listingForm.birthDate')} htmlFor="listing-birth" hint={t('account.listingForm.birthDateHint')}>
+            <Input
               id="listing-birth"
               type="date"
-              className={inputClass}
               value={form.birthDate}
               onChange={(event) => update('birthDate', event.target.value)}
             />
           </Field>
-          <Field label="ფერი" htmlFor="listing-color">
-            <input
+          <Field label={t('detail.color')} htmlFor="listing-color">
+            <Input
               id="listing-color"
-              className={inputClass}
               value={form.color ?? ''}
               onChange={(event) => update('color', event.target.value)}
             />
           </Field>
-          <Field label="ზომა" htmlFor="listing-size">
-            <select
+          <Field label={t('detail.size')} htmlFor="listing-size">
+            <Select
               id="listing-size"
-              className={inputClass}
               value={form.size ?? ''}
               onChange={(event) => update('size', (event.target.value || null) as PetSize | null)}
             >
-              <option value="">არ არის მითითებული</option>
-              {(Object.keys(sizeLabels) as PetSize[]).map((value) => (
+              <option value="">{t('account.listingForm.sizeNotSet')}</option>
+              {PET_SIZES.map((value) => (
                 <option key={value} value={value}>
                   {sizeLabels[value]}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
-          <Field label="მიკროჩიპი (15 ციფრი)" htmlFor="listing-microchip">
-            <input
+          <Field label={t('account.listingForm.microchip')} htmlFor="listing-microchip">
+            <Input
               id="listing-microchip"
-              className={inputClass}
               inputMode="numeric"
               value={form.microchipNumber ?? ''}
               onChange={(event) => update('microchipNumber', event.target.value)}
@@ -294,7 +300,7 @@ export function MarketplaceFormPage() {
                 checked={form.isSterilized}
                 onChange={(event) => update('isSterilized', event.target.checked)}
               />
-              სტერილიზებული
+              {t('account.listingForm.sterilized')}
             </label>
             <label className="flex items-center gap-2 font-medium">
               <input
@@ -303,53 +309,49 @@ export function MarketplaceFormPage() {
                 checked={form.isVaccinated}
                 onChange={(event) => update('isVaccinated', event.target.checked)}
               />
-              ვაქცინირებული
+              {t('account.listingForm.vaccinated')}
             </label>
           </div>
 
-          <Field label="განცხადების ტიპი *" htmlFor="listing-type">
-            <select
+          <Field label={t('account.listingForm.listingType')} htmlFor="listing-type">
+            <Select
               id="listing-type"
-              className={inputClass}
               value={form.listingType}
               onChange={(event) => update('listingType', event.target.value as ListingType)}
             >
-              <option value="Sale">იყიდება</option>
-              <option value="Giveaway">უსასყიდლოდ</option>
-            </select>
+              <option value="Sale">{t('marketplace.forSale')}</option>
+              <option value="Giveaway">{t('marketplace.giveaway')}</option>
+            </Select>
           </Field>
           {form.listingType === 'Sale' && (
-            <Field label="ფასი (GEL) *" htmlFor="listing-price">
-              <input
+            <Field label={t('account.listingForm.price')} htmlFor="listing-price">
+              <Input
                 id="listing-price"
-                className={inputClass}
                 inputMode="decimal"
                 value={priceInput}
                 onChange={(event) => setPriceInput(event.target.value)}
               />
             </Field>
           )}
-          <Field label="ქალაქი *" htmlFor="listing-city">
-            <input
+          <Field label={t('account.listingForm.city')} htmlFor="listing-city">
+            <Input
               id="listing-city"
-              className={inputClass}
               value={form.city}
               onChange={(event) => update('city', event.target.value)}
             />
           </Field>
-          <Field label="საკონტაქტო ტელეფონი *" htmlFor="listing-phone">
-            <input
+          <Field label={t('account.listingForm.contactPhone')} htmlFor="listing-phone">
+            <Input
               id="listing-phone"
-              className={inputClass}
               value={form.contactPhone}
               onChange={(event) => update('contactPhone', event.target.value)}
             />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="აღწერა" htmlFor="listing-description">
-              <textarea
+            <Field label={t('detail.description')} htmlFor="listing-description">
+              <Textarea
                 id="listing-description"
-                className={`${inputClass} min-h-28`}
+                rows={4}
                 value={form.description ?? ''}
                 onChange={(event) => update('description', event.target.value)}
               />
@@ -358,14 +360,15 @@ export function MarketplaceFormPage() {
 
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" loading={mutation.isPending}>
-              {isEdit ? 'ცვლილებების შენახვა' : 'განცხადების გამოქვეყნება'}
+              {isEdit ? t('account.listingForm.saveChanges') : t('account.listingForm.publish')}
             </Button>
-            <Link
+            <ButtonLink
               to={isEdit ? `/marketplace/${listingId}` : '/marketplace'}
-              className="inline-flex items-center rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg hover:bg-surface-2"
+              variant="secondary"
+              className="rounded-pill"
             >
-              გაუქმება
-            </Link>
+              {t('common.cancel')}
+            </ButtonLink>
           </div>
         </form>
       </Card>

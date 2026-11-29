@@ -1,8 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getMyShelterProfile, upsertMyShelterProfile } from '../../api/shelter'
 import { ApiError, getErrorMessage } from '../../api/client'
-import { Alert, Button, Card, Field, PageHeader, Spinner, inputClass } from '../../components/ui'
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  Input,
+  PageHeader,
+  Spinner,
+  Textarea,
+  useToast,
+} from '../../components/ui'
 import type { UpdateShelterProfileRequest } from '../../types/api'
 
 const emptyForm: UpdateShelterProfileRequest = {
@@ -18,9 +31,10 @@ const emptyForm: UpdateShelterProfileRequest = {
 }
 
 export function ShelterProfilePage() {
+  const { t } = useTranslation()
+  const toast = useToast()
   const queryClient = useQueryClient()
   const [form, setForm] = useState<UpdateShelterProfileRequest>(emptyForm)
-  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null)
 
   const query = useQuery({
     queryKey: ['shelter', 'profile'],
@@ -46,13 +60,13 @@ export function ShelterProfilePage() {
   const mutation = useMutation({
     mutationFn: upsertMyShelterProfile,
     onSuccess: async () => {
-      setMessage({ tone: 'success', text: 'პროფილი შენახულია.' })
+      toast.success(t('portal.profile.saved'))
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['shelter', 'profile'] }),
         queryClient.invalidateQueries({ queryKey: ['shelter', 'dashboard'] }),
       ])
     },
-    onError: (error) => setMessage({ tone: 'danger', text: getErrorMessage(error) }),
+    onError: (error) => toast.error(getErrorMessage(error)),
   })
 
   function update<K extends keyof UpdateShelterProfileRequest>(
@@ -65,10 +79,7 @@ export function ShelterProfilePage() {
   function submit(event: FormEvent) {
     event.preventDefault()
     if (!form.organizationName.trim() || !form.city.trim() || !form.phoneNumber.trim()) {
-      setMessage({
-        tone: 'danger',
-        text: 'ორგანიზაციის სახელი, ქალაქი და ტელეფონი სავალდებულოა.',
-      })
+      toast.error(t('portal.profile.requiredFields'))
       return
     }
 
@@ -87,55 +98,46 @@ export function ShelterProfilePage() {
 
   const notFound = query.isError && query.error instanceof ApiError && query.error.status === 404
 
-  if (query.isLoading) return <Spinner label="პროფილი იტვირთება…" />
+  if (query.isLoading) return <Spinner label={t('portal.profile.loading')} />
 
   if (query.isError && !notFound) {
     return (
-      <Alert title="პროფილი ვერ ჩაიტვირთა">
-        <p>{getErrorMessage(query.error)}</p>
-        <Button variant="secondary" className="mt-3" onClick={() => void query.refetch()}>
-          ხელახლა ცდა
-        </Button>
-      </Alert>
+      <ErrorState
+        title={t('portal.profile.loadErrorTitle')}
+        message={getErrorMessage(query.error)}
+        action={
+          <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
+            {t('common.retry')}
+          </Button>
+        }
+      />
     )
   }
 
   return (
     <div>
       <PageHeader
-        title="თავშესაფრის პროფილი"
-        description="ეს ინფორმაცია ჩანს საჯარო გვერდზე და ადმინისტრატორის ვერიფიკაციისთვის."
+        title={t('portal.profile.title')}
+        description={t('portal.profile.description')}
       />
 
       {notFound && (
         <div className="mb-4">
-          <Alert tone="info" title="პროფილი ჯერ არ არის შექმნილი">
-            შეავსე ფორმა და შეინახე — პროფილი ავტომატურად შეიქმნება.
+          <Alert tone="info" title={t('portal.profile.notFoundTitle')}>
+            {t('portal.profile.notFoundText')}
           </Alert>
-        </div>
-      )}
-
-      {message && (
-        <div className="mb-4">
-          <Alert tone={message.tone}>{message.text}</Alert>
         </div>
       )}
 
       {query.data && (
         <div className="mb-4 rounded-2xl border border-line bg-surface p-4 text-sm">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold text-fg">ვერიფიკაციის სტატუსი:</span>
-            <span
-              className={
-                query.data.isVerified
-                  ? 'rounded-full bg-brand-subtle px-2.5 py-1 text-xs font-semibold text-brand-subtle-fg'
-                  : 'rounded-full bg-warning-bg px-2.5 py-1 text-xs font-semibold text-warning'
-              }
-            >
-              {query.data.isVerified ? 'ვერიფიცირებული' : 'მოლოდინში'}
-            </span>
+            <span className="font-semibold text-fg">{t('portal.profile.verificationStatus')}</span>
+            <Badge tone={query.data.isVerified ? 'success' : 'warning'}>
+              {query.data.isVerified ? t('portal.common.verified') : t('status.Pending')}
+            </Badge>
             <span className="text-fg-muted">
-              ID {query.data.id} · მომხმარებელი #{query.data.userId}
+              {t('portal.profile.idAndUser', { id: query.data.id, userId: query.data.userId })}
             </span>
           </div>
         </div>
@@ -144,74 +146,67 @@ export function ShelterProfilePage() {
       <Card>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
           <div className="sm:col-span-2">
-            <Field label="ორგანიზაციის სახელი *" htmlFor="organizationName">
-              <input
+            <Field label={t('portal.profile.organizationNameLabel')} htmlFor="organizationName">
+              <Input
                 id="organizationName"
-                className={inputClass}
                 value={form.organizationName}
                 onChange={(event) => update('organizationName', event.target.value)}
                 required
               />
             </Field>
           </div>
-          <Field label="საიდენტიფიკაციო ნომერი" htmlFor="registrationNumber">
-            <input
+          <Field label={t('portal.profile.registrationNumber')} htmlFor="registrationNumber">
+            <Input
               id="registrationNumber"
-              className={inputClass}
               value={form.registrationNumber ?? ''}
               onChange={(event) => update('registrationNumber', event.target.value)}
             />
           </Field>
-          <Field label="ქალაქი *" htmlFor="city">
-            <input
+          <Field label={t('portal.common.cityRequiredLabel')} htmlFor="city">
+            <Input
               id="city"
-              className={inputClass}
               value={form.city}
               onChange={(event) => update('city', event.target.value)}
               required
             />
           </Field>
-          <Field label="მისამართი" htmlFor="address">
-            <input
+          <Field label={t('portal.profile.address')} htmlFor="address">
+            <Input
               id="address"
-              className={inputClass}
               value={form.address ?? ''}
               onChange={(event) => update('address', event.target.value)}
             />
           </Field>
-          <Field label="ტელეფონი *" htmlFor="phoneNumber">
-            <input
+          <Field label={t('portal.profile.phoneRequired')} htmlFor="phoneNumber">
+            <Input
               id="phoneNumber"
-              className={inputClass}
               value={form.phoneNumber}
               onChange={(event) => update('phoneNumber', event.target.value)}
               required
             />
           </Field>
-          <Field label="ელფოსტა" htmlFor="email">
-            <input
+          <Field label={t('common.email')} htmlFor="email">
+            <Input
               id="email"
               type="email"
-              className={inputClass}
               value={form.email ?? ''}
               onChange={(event) => update('email', event.target.value)}
             />
           </Field>
-          <Field label="ვებსაიტი" htmlFor="website">
-            <input
+          <Field label={t('portal.profile.website')} htmlFor="website">
+            <Input
               id="website"
               type="url"
-              className={inputClass}
               placeholder="https://"
               value={form.website ?? ''}
               onChange={(event) => update('website', event.target.value)}
             />
           </Field>
           <div className="sm:col-span-2">
-            <Field label="აღწერა" htmlFor="description">
-              <textarea
+            <Field label={t('portal.common.description')} htmlFor="description">
+              <Textarea
                 id="description"
-                className={`${inputClass} min-h-28`}
+                rows={4}
                 value={form.description ?? ''}
                 onChange={(event) => update('description', event.target.value)}
               />
@@ -224,12 +219,12 @@ export function ShelterProfilePage() {
               checked={Boolean(form.isAcceptingApplications)}
               onChange={(event) => update('isAcceptingApplications', event.target.checked)}
             />
-            ახლა ვიღებ ადოპციის განაცხადებს
+            {t('portal.profile.acceptingApplications')}
           </label>
 
           <div className="flex gap-2 sm:col-span-2">
             <Button type="submit" loading={mutation.isPending}>
-              შენახვა
+              {t('common.save')}
             </Button>
             {query.data && (
               <Button
@@ -247,10 +242,9 @@ export function ShelterProfilePage() {
                     website: query.data.website ?? '',
                     isAcceptingApplications: query.data.isAcceptingApplications,
                   })
-                  setMessage(null)
                 }}
               >
-                ცვლილებების გაუქმება
+                {t('portal.profile.resetChanges')}
               </Button>
             )}
           </div>

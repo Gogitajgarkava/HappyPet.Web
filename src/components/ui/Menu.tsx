@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
 import { cn } from './utils'
 
 export interface MenuItem {
@@ -7,6 +16,13 @@ export interface MenuItem {
   onSelect: () => void
   tone?: 'default' | 'danger'
   disabled?: boolean
+}
+
+/** True for custom components such as IconButton, false for plain markup like <span>. */
+function isButtonComponent(
+  node: ReactNode,
+): node is ReactElement<ButtonHTMLAttributes<HTMLButtonElement>> {
+  return isValidElement(node) && typeof node.type !== 'string'
 }
 
 /**
@@ -50,16 +66,25 @@ export function Menu({
 
   return (
     <div ref={containerRef} className="relative">
-      <button
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={label}
-        onClick={() => setOpen((value) => !value)}
-        className="contents"
-      >
-        {trigger}
-      </button>
+      {isButtonComponent(trigger) ? (
+        // A component trigger already renders a <button>; wrapping it would nest buttons.
+        cloneElement(trigger, {
+          'aria-haspopup': 'menu',
+          'aria-expanded': open,
+          onClick: () => setOpen((value) => !value),
+        })
+      ) : (
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          aria-label={label}
+          onClick={() => setOpen((value) => !value)}
+          className="contents"
+        >
+          {trigger}
+        </button>
+      )}
 
       {open && (
         <div

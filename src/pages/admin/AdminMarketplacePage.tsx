@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Ban, CircleCheck, RefreshCw, ShoppingBag } from 'lucide-react'
 import {
@@ -52,6 +52,7 @@ export function AdminMarketplacePage() {
 
   const query = useQuery({
     queryKey: ['admin', 'marketplace', { search: debouncedSearch, status, page }],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       getAdminMarketplaceListings({
         search: debouncedSearch,

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { BadgeCheck, Heart, MapPin } from 'lucide-react'
 import { getAdoptionListings, getShelter } from '../../api/shelter'
@@ -87,6 +87,7 @@ export function ShelterPublicPage() {
 
   const listingsQuery = useQuery({
     queryKey: ['shelters', 'detail', shelterId, 'adoptions', page],
+    placeholderData: keepPreviousData,
     queryFn: () => getAdoptionListings({ shelterId, page, pageSize: PAGE_SIZE }),
     enabled: Number.isFinite(shelterId),
   })

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { MapPin, ShoppingBag } from 'lucide-react'
 import { getMarketplaceListings, type MarketplaceFilters } from '../../api/marketplace'
@@ -93,6 +93,7 @@ export function MarketplacePage() {
 
   const listings = useQuery({
     queryKey: ['marketplace', 'listings', filters, page],
+    placeholderData: keepPreviousData,
     queryFn: () => getMarketplaceListings({ ...filters, page, pageSize: PAGE_SIZE }),
   })
 

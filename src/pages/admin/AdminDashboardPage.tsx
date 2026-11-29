@@ -3,23 +3,21 @@ import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
-  BellRing,
   CheckCircle2,
-  Home,
+  Dog,
   Inbox,
   Link2,
+  MailCheck,
   PawPrint,
   RefreshCcw,
   RefreshCw,
+  ScrollText,
+  Search,
   ShoppingBag,
+  UserPlus,
   Users,
 } from 'lucide-react'
-import {
-  getAdminMarketplaceListings,
-  getAdminShelterDashboard,
-  getAdminUsers,
-  getOperatorDashboard,
-} from '../../api/admin'
+import { getAdminMarketplaceListings, getAdminPlatformStats, getAdminUsers } from '../../api/admin'
 import { getErrorMessage } from '../../api/client'
 import {
   Button,
@@ -33,34 +31,34 @@ import {
   StatGrid,
   StatGridSkeleton,
   StatusBadge,
-  formatDate,
+  formatNumber,
 } from '../../components/ui'
+import type { UserRole } from '../../types/api'
+
+const ROLE_ORDER: UserRole[] = ['Admin', 'Shelter', 'Veterinarian', 'PetOwner', 'User']
 
 export function AdminDashboardPage() {
   const { t } = useTranslation()
 
-  const shelters = useQuery({
-    queryKey: ['admin', 'dashboard', 'shelters'],
-    queryFn: getAdminShelterDashboard,
+  // One request for every counter on this page. This previously issued five
+  // paged list queries, one of which asked for a single row purely to read
+  // its total count.
+  const stats = useQuery({
+    queryKey: ['admin', 'stats'],
+    queryFn: getAdminPlatformStats,
   })
-  const transfers = useQuery({
-    queryKey: ['admin', 'dashboard', 'transfers'],
-    queryFn: getOperatorDashboard,
-  })
+
   const users = useQuery({
     queryKey: ['admin', 'users', { page: 1, pageSize: 5 }],
     queryFn: () => getAdminUsers({ page: 1, pageSize: 5 }),
   })
+
   const listings = useQuery({
     queryKey: ['admin', 'marketplace', { page: 1, pageSize: 5 }],
     queryFn: () => getAdminMarketplaceListings({ page: 1, pageSize: 5 }),
   })
-  const blocked = useQuery({
-    queryKey: ['admin', 'marketplace', 'blocked-count'],
-    queryFn: () => getAdminMarketplaceListings({ status: 'Blocked', page: 1, pageSize: 1 }),
-  })
 
-  const queries = [shelters, transfers, users, listings, blocked]
+  const queries = [stats, users, listings]
   const isLoading = queries.some((query) => query.isLoading)
   const isRefetching = queries.some((query) => query.isRefetching)
   const error = queries.find((query) => query.error)?.error
@@ -69,9 +67,7 @@ export function AdminDashboardPage() {
     queries.forEach((query) => void query.refetch())
   }
 
-  const blockedCount = blocked.data?.totalCount ?? 0
-  const pendingTransfers = transfers.data?.pendingTransfers ?? 0
-  const pendingApplications = shelters.data?.pendingApplications ?? 0
+  const data = stats.data
 
   return (
     <div>
@@ -104,7 +100,7 @@ export function AdminDashboardPage() {
 
       {!error && (
         <div className="space-y-3">
-          {isLoading ? (
+          {isLoading || !data ? (
             <>
               <StatGridSkeleton />
               <StatGridSkeleton />
@@ -114,61 +110,96 @@ export function AdminDashboardPage() {
               <StatGrid>
                 <StatCard
                   to="/admin/users"
-                  label={t('admin.dashboard.stats.users')}
-                  value={users.data?.totalCount ?? 0}
-                  hint={t('admin.dashboard.stats.usersHint')}
+                  label={t('adminStats.users')}
+                  value={data.users.total}
+                  hint={t('adminStats.usersActive', { count: data.users.active })}
                   icon={<Users />}
                 />
                 <StatCard
                   to="/admin/shelters"
                   label={t('admin.dashboard.stats.shelters')}
-                  value={shelters.data?.totalShelters ?? 0}
+                  value={data.shelters.total}
                   hint={t('admin.dashboard.stats.sheltersHint', {
-                    count: shelters.data?.verifiedShelters ?? 0,
+                    count: data.shelters.verified,
                   })}
-                  icon={<Home />}
+                  icon={<PawPrint />}
                 />
                 <StatCard
                   to="/admin/marketplace"
                   label={t('admin.dashboard.stats.listings')}
-                  value={listings.data?.totalCount ?? 0}
-                  hint={t('admin.dashboard.stats.listingsHint', { count: blockedCount })}
+                  value={data.marketplace.total}
+                  hint={t('admin.dashboard.stats.listingsHint', {
+                    count: data.marketplace.blocked,
+                  })}
                   icon={<ShoppingBag />}
-                  tone={blockedCount > 0 ? 'danger' : 'neutral'}
+                  tone={data.marketplace.blocked > 0 ? 'danger' : 'neutral'}
                 />
                 <StatCard
                   to="/admin/transfers"
                   label={t('admin.dashboard.stats.pendingTransfers')}
-                  value={pendingTransfers}
+                  value={data.transfers.pending}
                   hint={t('admin.dashboard.stats.pendingTransfersHint', {
-                    count: transfers.data?.totalTransfers ?? 0,
+                    count: data.transfers.total,
                   })}
                   icon={<RefreshCcw />}
-                  tone={pendingTransfers > 0 ? 'warning' : 'neutral'}
+                  tone={data.transfers.pending > 0 ? 'warning' : 'neutral'}
+                />
+              </StatGrid>
+
+              <StatGrid>
+                <StatCard
+                  label={t('adminStats.pets')}
+                  value={data.pets.total}
+                  hint={t('adminStats.petsMicrochipped', { count: data.pets.withMicrochip })}
+                  icon={<Dog />}
+                />
+                <StatCard
+                  to="/lost"
+                  label={t('adminStats.petsLost')}
+                  value={data.pets.lost}
+                  icon={<Search />}
+                  tone={data.pets.lost > 0 ? 'warning' : 'neutral'}
+                />
+                <StatCard
+                  label={t('adminStats.usersNew')}
+                  value={data.users.newLast7Days}
+                  icon={<UserPlus />}
+                  tone={data.users.newLast7Days > 0 ? 'success' : 'neutral'}
+                />
+                <StatCard
+                  label={t('adminStats.usersVerified')}
+                  value={data.users.emailVerified}
+                  hint={
+                    data.users.deactivated > 0
+                      ? `${formatNumber(data.users.deactivated)} ${t('adminStats.usersDeactivated').toLowerCase()}`
+                      : undefined
+                  }
+                  icon={<MailCheck />}
+                  tone={data.users.deactivated > 0 ? 'danger' : 'info'}
                 />
               </StatGrid>
 
               <StatGrid>
                 <StatCard
                   label={t('admin.dashboard.stats.activeAdoptions')}
-                  value={shelters.data?.activeListings ?? 0}
+                  value={data.adoption.activeListings}
                   icon={<PawPrint />}
                 />
                 <StatCard
                   label={t('admin.dashboard.stats.pendingApplications')}
-                  value={pendingApplications}
+                  value={data.adoption.pendingApplications}
                   icon={<Inbox />}
-                  tone={pendingApplications > 0 ? 'warning' : 'neutral'}
+                  tone={data.adoption.pendingApplications > 0 ? 'warning' : 'neutral'}
                 />
                 <StatCard
                   label={t('admin.dashboard.stats.completedAdoptions')}
-                  value={shelters.data?.completedAdoptions ?? 0}
+                  value={data.adoption.completedAdoptions}
                   icon={<CheckCircle2 />}
                   tone="success"
                 />
                 <StatCard
                   label={t('admin.dashboard.stats.airsSynced')}
-                  value={transfers.data?.syncedTransfers ?? 0}
+                  value={data.transfers.synced}
                   icon={<Link2 />}
                   tone="info"
                 />
@@ -176,14 +207,45 @@ export function AdminDashboardPage() {
             </>
           )}
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            {isLoading ? (
+          <div className="grid gap-3 lg:grid-cols-3">
+            {isLoading || !data ? (
               <>
+                <CardSkeleton />
                 <CardSkeleton />
                 <CardSkeleton />
               </>
             ) : (
               <>
+                <Card>
+                  <CardHeader title={t('adminStats.byRole')} />
+                  <ul className="mt-3 space-y-1.5">
+                    {ROLE_ORDER.map((role) => {
+                      const count = data.users.byRole[role] ?? 0
+                      const share =
+                        data.users.total > 0 ? Math.round((count / data.users.total) * 100) : 0
+                      return (
+                        <li key={role} className="flex items-center gap-3">
+                          <span className="w-28 shrink-0">
+                            <RoleBadge role={role} />
+                          </span>
+                          <span
+                            aria-hidden
+                            className="h-1.5 flex-1 overflow-hidden rounded-pill bg-surface-2"
+                          >
+                            <span
+                              className="block h-full rounded-pill bg-brand"
+                              style={{ width: `${share}%` }}
+                            />
+                          </span>
+                          <span className="w-10 shrink-0 text-right text-sm font-semibold tabular-nums text-fg">
+                            {formatNumber(count)}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </Card>
+
                 <Card>
                   <CardHeader
                     title={t('admin.dashboard.recentUsers')}
@@ -203,23 +265,19 @@ export function AdminDashboardPage() {
                         key={user.id}
                         className="flex items-center justify-between gap-3 rounded-control px-2.5 py-2 transition hover:bg-surface-2"
                       >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-2xs font-bold text-fg-muted">
-                            {user.firstName.charAt(0)}
-                            {user.lastName.charAt(0)}
-                          </span>
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-fg">
-                              {user.firstName} {user.lastName}
-                            </p>
-                            <p className="truncate text-xs text-fg-subtle">{user.email}</p>
-                          </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-fg">
+                            {user.firstName} {user.lastName}
+                          </p>
+                          <p className="truncate text-xs text-fg-subtle">{user.email}</p>
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
+                          {!user.isActive && (
+                            <span className="rounded-pill bg-danger-bg px-2 py-0.5 text-2xs font-semibold text-danger">
+                              {t('adminUsers.statusDeactivated')}
+                            </span>
+                          )}
                           <RoleBadge role={user.role} />
-                          <span className="hidden text-xs tabular-nums text-fg-subtle sm:inline">
-                            {formatDate(user.createdAt)}
-                          </span>
                         </div>
                       </li>
                     ))}
@@ -277,7 +335,7 @@ export function AdminDashboardPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <QuickLink
               to="/admin/shelters"
-              icon={<Home />}
+              icon={<PawPrint />}
               title={t('admin.dashboard.quickLinks.shelters')}
               description={t('admin.dashboard.quickLinks.sheltersHint')}
             />
@@ -294,10 +352,10 @@ export function AdminDashboardPage() {
               description={t('admin.dashboard.quickLinks.transfersHint')}
             />
             <QuickLink
-              to="/admin/reminders"
-              icon={<BellRing />}
-              title={t('admin.dashboard.quickLinks.reminders')}
-              description={t('admin.dashboard.quickLinks.remindersHint')}
+              to="/admin/audit-log"
+              icon={<ScrollText />}
+              title={t('auditLog.title')}
+              description={t('auditLog.description')}
             />
           </div>
         </div>
@@ -339,4 +397,3 @@ function QuickLink({
     </Link>
   )
 }
-

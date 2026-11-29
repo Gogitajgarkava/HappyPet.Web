@@ -1,4 +1,8 @@
 import type { ka } from './ka'
+import { accountEn } from './account.en'
+import { healthEn } from './health.en'
+import { petsEn } from './pets.en'
+import { portalEn } from './portal.en'
 
 /**
  * Typed against the Georgian bundle, so a key added to `ka` that is missing
@@ -560,6 +564,68 @@ export const en = {
       'You need a different role to view this page. If you think this is a mistake, contact an administrator.',
     backHome: 'Back to the home page',
   },
+  adminUsers: {
+    changeRole: 'Change role',
+    changeRoleTitle: 'Change this user’s role',
+    changeRoleHint: 'Changing the role signs the user out of their current sessions.',
+    newRole: 'New role',
+    roleChanged: 'Role updated.',
+    reasonOptional: 'Reason (optional)',
+    deactivate: 'Deactivate',
+    deactivateTitle: 'Deactivate account',
+    deactivateHint:
+      'A deactivated user cannot sign in. Their data is kept and the change can be undone.',
+    deactivateReason: 'Reason for deactivating',
+    deactivateReasonPlaceholder: 'Give a reason — it is recorded in the audit log…',
+    deactivated: 'Account deactivated.',
+    reactivate: 'Reactivate',
+    reactivateTitle: 'Reactivate account',
+    reactivateConfirm: 'Restore access for {{name}}?',
+    reactivated: 'Account reactivated.',
+    statusActive: 'Active',
+    statusDeactivated: 'Deactivated',
+    deactivatedOn: 'Deactivated {{date}}',
+  },
+
+  adminStats: {
+    users: 'Users',
+    usersActive: '{{count}} active',
+    usersNew: 'New in 7 days',
+    usersVerified: 'Verified email',
+    usersDeactivated: 'Deactivated',
+    pets: 'Pets',
+    petsLost: 'Lost',
+    petsDeceased: 'Deceased',
+    petsMicrochipped: 'Microchipped',
+    byRole: 'By role',
+  },
+
+  auditLog: {
+    title: 'Audit log',
+    description: 'A history of privileged administrator actions.',
+    loadError: 'Could not load the audit log',
+    empty: 'No entries',
+    emptyHint: 'Administrator actions will appear here.',
+    actionFilter: 'Action',
+    allActions: 'All actions',
+    columnActor: 'Administrator',
+    columnAction: 'Action',
+    columnTarget: 'Target',
+    columnDetails: 'Details',
+    actions: {
+      UserRoleChanged: 'Role changed',
+      UserDeactivated: 'User deactivated',
+      UserReactivated: 'User reactivated',
+      ShelterVerified: 'Shelter verified',
+      ShelterUnverified: 'Verification revoked',
+      ShelterRoleGranted: 'Shelter role granted',
+      MarketplaceListingBlocked: 'Listing blocked',
+      MarketplaceListingUnblocked: 'Listing unblocked',
+      OwnershipTransferSynced: 'Transfer synced',
+      OwnershipTransferRejected: 'Transfer rejected',
+      RemindersRunManually: 'Reminders run',
+    },
+  },
   pet: {
     species: {
       Dog: 'Dog',
@@ -655,4 +721,8 @@ export const en = {
       503: 'The service is temporarily unavailable.',
     },
   },
+  pets: petsEn,
+  health: healthEn,
+  account: accountEn,
+  portal: portalEn,
 } satisfies Resources

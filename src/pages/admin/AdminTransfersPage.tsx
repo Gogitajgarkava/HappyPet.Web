@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import {
   ArrowRight,
@@ -76,6 +76,7 @@ export function AdminTransfersPage() {
 
   const query = useQuery({
     queryKey: ['admin', 'transfers', { search: debouncedSearch, status, page }],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       getOperatorTransfers({ search: debouncedSearch, status, page, pageSize: PAGE_SIZE }),
   })

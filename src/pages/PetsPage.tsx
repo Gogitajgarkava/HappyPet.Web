@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { PawPrint } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { getPetsByOwner } from '../api/pets'
 import { getErrorMessage } from '../api/client'
@@ -16,6 +18,7 @@ import {
 } from '../components/public'
 
 function PetCard({ pet }: { pet: PetResponse }) {
+  const { t } = useTranslation()
   const primaryPhoto = pet.photos.find((photo) => photo.isPrimary) ?? pet.photos[0]
 
   return (
@@ -32,18 +35,18 @@ function PetCard({ pet }: { pet: PetResponse }) {
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-2">
           {pet.isLost && (
-            <span className="rounded-full bg-warning-bg0 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
-              დაკარგული
+            <span className="rounded-full bg-warning px-2.5 py-1 text-xs font-bold text-white dark:text-warning-bg shadow-sm">
+              {t('pets.card.lost')}
             </span>
           )}
           {pet.isDeceased && (
             <span className="rounded-full bg-fg px-2.5 py-1 text-xs font-bold text-bg shadow-sm">
-              გარდაცვლილი
+              {t('pets.card.deceased')}
             </span>
           )}
           {pet.isPublicProfileEnabled && (
             <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-brand-subtle-fg shadow-sm">
-              საჯარო პროფილი
+              {t('pets.card.publicProfile')}
             </span>
           )}
         </div>
@@ -65,11 +68,11 @@ function PetCard({ pet }: { pet: PetResponse }) {
 
         <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-lg bg-surface-2 px-3 py-2">
-            <dt className="text-fg-muted">სქესი</dt>
+            <dt className="text-fg-muted">{t('pets.fields.gender')}</dt>
             <dd className="mt-0.5 font-semibold text-fg">{genderLabels[pet.gender]}</dd>
           </div>
           <div className="rounded-lg bg-surface-2 px-3 py-2">
-            <dt className="text-fg-muted">ზომა</dt>
+            <dt className="text-fg-muted">{t('pets.fields.size')}</dt>
             <dd className="mt-0.5 font-semibold text-fg">
               {pet.size ? sizeLabels[pet.size] : '—'}
             </dd>
@@ -77,7 +80,8 @@ function PetCard({ pet }: { pet: PetResponse }) {
         </dl>
 
         <p className="mt-4 text-xs text-fg-muted">
-          მიკროჩიპი: <span className="font-mono text-fg-muted">{pet.microchipNumber}</span>
+          {t('pets.card.microchipInline')}{' '}
+          <span className="font-mono text-fg-muted">{pet.microchipNumber}</span>
         </p>
       </div>
     </Link>
@@ -85,11 +89,13 @@ function PetCard({ pet }: { pet: PetResponse }) {
 }
 
 export function PetsPage() {
+  const { t } = useTranslation()
   const { user } = useAuth()
   const [page, setPage] = useState(1)
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['pets', user?.id, page],
+    placeholderData: keepPreviousData,
     queryFn: () => getPetsByOwner(user!.id, page, 12),
     enabled: Boolean(user),
   })
@@ -99,49 +105,54 @@ export function PetsPage() {
   return (
     <div>
       <PageHeader
-        title="ჩემი ცხოველები"
-        description="ყველა შენი დარეგისტრირებული ცხოველი ერთ სივრცეში."
+        title={t('pets.list.title')}
+        description={t('pets.list.description')}
         action={
           <div className="flex flex-wrap gap-2">
             <Link
               to="/vaccinations/due"
               className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
             >
-              მოახლოებული ვაქცინაციები
+              {t('pets.list.dueVaccinations')}
             </Link>
             <Link
               to="/pets/new"
               className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-sm hover:bg-brand-hover"
             >
-              + ცხოველის დამატება
+              {t('pets.list.addPetAction')}
             </Link>
           </div>
         }
       />
 
-      {isLoading && <Spinner label="ცხოველები იტვირთება…" />}
+      {isLoading && <Spinner label={t('pets.list.loading')} />}
 
       {isError && (
-        <Alert title="ცხოველები ვერ ჩაიტვირთა">
+        <Alert title={t('pets.list.loadError')}>
           <p>{getErrorMessage(error)}</p>
           <Button variant="secondary" className="mt-3" onClick={() => void refetch()}>
-            ხელახლა ცდა
+            {t('common.retry')}
           </Button>
         </Alert>
       )}
 
       {data && data.items.length === 0 && (
         <div className="rounded-2xl border border-dashed border-line-strong bg-surface px-6 py-14 text-center">
-          <div className="text-5xl">🐾</div>
-          <h2 className="mt-4 text-lg font-bold text-fg">ჯერ არცერთი ცხოველი არ გაქვს</h2>
+          <span
+            aria-hidden
+            className="mx-auto grid size-12 place-items-center rounded-pill bg-surface-2 text-fg-subtle"
+          >
+            <PawPrint className="size-5" />
+          </span>
+          <h2 className="mt-4 text-lg font-bold text-fg">{t('pets.list.emptyTitle')}</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-fg-muted">
-            დაამატე პირველი ცხოველი, რომ შეინახო მისი მონაცემები, ფოტოები და საჯარო პროფილი.
+            {t('pets.list.emptyHint')}
           </p>
           <Link
             to="/pets/new"
             className="mt-5 inline-flex rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg hover:bg-brand-hover"
           >
-            ცხოველის დამატება
+            {t('pets.list.addPet')}
           </Link>
         </div>
       )}

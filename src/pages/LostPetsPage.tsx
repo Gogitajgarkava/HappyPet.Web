@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Crosshair, MapPin, Phone, Search } from 'lucide-react'
 import { getLostPets, type LostPetFilters } from '../api/pets'
@@ -101,6 +101,7 @@ export function LostPetsPage() {
 
   const lostPets = useQuery({
     queryKey: ['pets', 'lost', filters, page],
+    placeholderData: keepPreviousData,
     queryFn: () => getLostPets({ ...filters, page, pageSize: PAGE_SIZE }),
   })
 

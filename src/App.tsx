@@ -37,6 +37,7 @@ import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { AdminMarketplacePage } from './pages/admin/AdminMarketplacePage'
 import { AdminTransfersPage } from './pages/admin/AdminTransfersPage'
 import { AdminRemindersPage } from './pages/admin/AdminRemindersPage'
+import { AdminAuditLogPage } from './pages/admin/AdminAuditLogPage'
 import { ShelterDashboardPage } from './pages/shelter/ShelterDashboardPage'
 import { ShelterProfilePage } from './pages/shelter/ShelterProfilePage'
 import { ShelterListingsPage } from './pages/shelter/ShelterListingsPage'
@@ -106,6 +107,7 @@ function AppRoutes() {
           <Route path="marketplace" element={<AdminMarketplacePage />} />
           <Route path="transfers" element={<AdminTransfersPage />} />
           <Route path="reminders" element={<AdminRemindersPage />} />
+          <Route path="audit-log" element={<AdminAuditLogPage />} />
         </Route>
       </Route>
 
