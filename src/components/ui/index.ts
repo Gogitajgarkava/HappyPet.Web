@@ -54,12 +54,11 @@ export { Pagination } from './Pagination'
 export { StatCard, StatGrid } from './StatCard'
 export {
   SoftCard,
-  SoftLinkCard,
-  FeatureCard,
   Pill,
   SoftSection,
-  BlobBackdrop,
 } from './Soft'
-export { BrowseResults, BrowseFilters, CardGridSkeleton } from './Browse'
+export { BrowseResults, CardGridSkeleton } from './Browse'
 export { InfoRow, InfoList, DetailError } from './Detail'
 export { TableWrapper, Th, Td } from './Table'
+export { Chip } from './Chip'
+export { SearchField } from './SearchField'

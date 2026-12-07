@@ -98,7 +98,7 @@ export function MyApplicationsPage() {
         title={t('account.myApplications.title')}
         description={t('account.myApplications.description')}
         action={
-          <ButtonLink to="/adoptions" variant="secondary" className="rounded-pill">
+          <ButtonLink to="/adoptions" variant="secondary">
             {t('account.myApplications.adoptionsPage')}
           </ButtonLink>
         }

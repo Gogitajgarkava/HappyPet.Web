@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { BadgeCheck, Heart, MapPin } from 'lucide-react'
@@ -17,61 +17,10 @@ import {
   SoftCard,
   SoftSection,
   Spinner,
-  formatMoney,
 } from '../../components/ui'
-import {
-  PetPhotoFrame,
-  formatAgeMonths,
-  genderLabels,
-  speciesLabels,
-} from '../../components/public'
-import type { AdoptionListingResponse } from '../../types/api'
+import { AdoptionCard } from '../../components/ListingCards'
 
 const PAGE_SIZE = 9
-
-function MiniAdoptionCard({ listing }: { listing: AdoptionListingResponse }) {
-  const { t } = useTranslation()
-  const photo = listing.photos.find((item) => item.isPrimary) ?? listing.photos[0]
-
-  return (
-    <Link
-      to={`/adoptions/${listing.id}`}
-      className="group flex h-full flex-col overflow-hidden rounded-soft border border-line bg-surface shadow-e1 transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-e2"
-    >
-      <PetPhotoFrame
-        src={photo?.url}
-        species={listing.species}
-        alt={listing.petName}
-        className="h-36 w-full"
-      />
-      <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate text-sm font-semibold text-fg transition group-hover:text-brand">
-              {listing.petName}
-            </h3>
-            <p className="mt-0.5 truncate text-xs text-fg-muted">
-              {speciesLabels[listing.species]}
-              {listing.breed ? ` · ${listing.breed}` : ''} · {genderLabels[listing.gender]}
-            </p>
-          </div>
-          {listing.isUrgent && <Pill tone="accent">{t('adoptions.urgent')}</Pill>}
-        </div>
-        <p className="mt-auto pt-2.5 text-xs text-fg-subtle">
-          {formatAgeMonths(listing.ageMonths)}
-          <span aria-hidden className="mx-1.5 opacity-50">
-            ·
-          </span>
-          <span className="font-semibold text-brand">
-            {listing.adoptionFee
-              ? formatMoney(listing.adoptionFee, listing.currency)
-              : t('adoptions.free')}
-          </span>
-        </p>
-      </div>
-    </Link>
-  )
-}
 
 export function ShelterPublicPage() {
   const { t } = useTranslation()
@@ -113,7 +62,7 @@ export function ShelterPublicPage() {
         title={shelter.organizationName}
         description={shelter.description || t('detail.shelterFallbackDescription')}
         action={
-          <ButtonLink to="/shelters" variant="secondary" className="rounded-pill">
+          <ButtonLink to="/shelters" variant="secondary">
             {t('detail.allShelters')}
           </ButtonLink>
         }
@@ -202,7 +151,7 @@ export function ShelterPublicPage() {
             onPageChange={setPage}
             columns={2}
             itemKey={(listing) => listing.id}
-            renderItem={(listing) => <MiniAdoptionCard listing={listing} />}
+            renderItem={(listing) => <AdoptionCard listing={listing} />}
             skeleton={<CardGridSkeleton count={4} />}
             empty={
               <EmptyState

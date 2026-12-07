@@ -35,6 +35,11 @@ export const petsEn = {
   },
 
   detail: {
+    where: 'Where was it last seen? *',
+    useHere: 'Use where I am now',
+    chooseCity: 'Choose a city',
+    placeSet: 'Selected: {{place}}',
+    coordsRequired: 'Choose a location.',
     list: 'List',
     edit: 'Edit',
     delete: 'Delete',
@@ -46,7 +51,6 @@ export const petsEn = {
     publicDisabled: 'Public profile disabled.',
     lostMarked: 'Pet marked as lost.',
     foundMarked: 'Pet marked as found.',
-    coordsRequired: 'Both latitude and longitude are required.',
     uploadPhoto: 'Upload a photo',
     primary: 'Main',
     deceasedTitle: 'Memorial',
@@ -69,8 +73,6 @@ export const petsEn = {
     closeForm: 'Close the form',
     markLost: 'Mark as lost',
     lastSeenAt: 'Last seen at *',
-    latitude: 'Latitude *',
-    longitude: 'Longitude *',
     address: 'Address',
     addressPlaceholder: 'Street, district, city',
     publishReport: 'Publish the report',

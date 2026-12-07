@@ -35,6 +35,11 @@ export const petsKa = {
   },
 
   detail: {
+    where: 'სად ნახე ბოლოს? *',
+    useHere: 'ახლა სადაც ვარ',
+    chooseCity: 'აირჩიე ქალაქი',
+    placeSet: 'არჩეულია: {{place}}',
+    coordsRequired: 'აირჩიე მდებარეობა.',
     list: 'სია',
     edit: 'რედაქტირება',
     delete: 'წაშლა',
@@ -46,7 +51,6 @@ export const petsKa = {
     publicDisabled: 'საჯარო პროფილი გამორთულია.',
     lostMarked: 'ცხოველი დაკარგულად მონიშნულია.',
     foundMarked: 'ცხოველი ნაპოვნად მონიშნულია.',
-    coordsRequired: 'გრძედი და განედი სავალდებულოა.',
     uploadPhoto: 'ფოტოს ატვირთვა',
     primary: 'მთავარი',
     deceasedTitle: 'ხსოვნა',
@@ -69,8 +73,6 @@ export const petsKa = {
     closeForm: 'ფორმის დახურვა',
     markLost: 'დაკარგულად მონიშვნა',
     lastSeenAt: 'ბოლო ნახვის დრო *',
-    latitude: 'განედი (latitude) *',
-    longitude: 'გრძედი (longitude) *',
     address: 'მისამართი',
     addressPlaceholder: 'ქუჩა, უბანი, ქალაქი',
     publishReport: 'განცხადების გამოქვეყნება',
@@ -87,7 +89,7 @@ export const petsKa = {
     editData: 'მონაცემების რედაქტირება',
     vaccinationHistory: 'ვაქცინაციის ისტორია და შეხსენებები',
     lostPage: 'დაკარგული ცხოველების გვერდი',
-    adoptionListings: 'ადოპციის განცხადებები',
+    adoptionListings: 'აყვანის განცხადებები',
   },
 
   form: {

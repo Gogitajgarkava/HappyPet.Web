@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { BlobBackdrop, SoftCard, cn } from './ui'
+import { SoftCard, cn } from './ui'
 
 /**
  * Centred card used by sign-in, sign-up, verify and reset. Keeps the four
@@ -26,17 +26,14 @@ export function AuthShell({
 }) {
   return (
     <div className={cn('mx-auto py-2 sm:py-6', width === 'lg' ? 'max-w-2xl' : 'max-w-md')}>
-      <div className="relative mb-7 overflow-hidden rounded-xsoft px-6 py-8 text-center">
-        <BlobBackdrop />
-        <div className="relative">
+      <div className="mb-6 px-2 pt-4">
+        <div>
           {icon && (
             <span
               aria-hidden
               className={cn(
-                'mx-auto grid size-12 place-items-center rounded-[1.1rem] shadow-e1 [&>svg]:size-6',
-                tone === 'accent'
-                  ? 'bg-accent-bg text-accent'
-                  : 'bg-brand text-brand-fg',
+                'block [&>svg]:size-7',
+                tone === 'accent' ? 'text-accent' : 'text-brand',
               )}
             >
               {icon}
@@ -44,7 +41,7 @@ export function AuthShell({
           )}
           <h1 className="mt-4 text-2xl font-bold tracking-tight text-fg">{title}</h1>
           {subtitle && (
-            <p className="mx-auto mt-1.5 max-w-sm text-sm leading-relaxed text-fg-muted">
+            <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-fg-muted">
               {subtitle}
             </p>
           )}

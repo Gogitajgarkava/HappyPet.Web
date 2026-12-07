@@ -82,7 +82,7 @@ export function ForgotPasswordPage() {
             />
           </Field>
 
-          <Button type="submit" fullWidth size="lg" className="rounded-pill" loading={pending}>
+          <Button type="submit" fullWidth size="lg" loading={pending}>
             {t('auth.sendCode')}
           </Button>
         </form>
@@ -136,7 +136,7 @@ export function ForgotPasswordPage() {
             type="submit"
             fullWidth
             size="lg"
-            className="rounded-pill"
+           
             loading={pending}
             disabled={code.length !== 6}
           >

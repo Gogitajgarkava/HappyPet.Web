@@ -219,7 +219,7 @@ export function PetVaccinationsPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to={`/pets/${pet.id}`}
-              className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
+              className="inline-flex h-10.5 items-center rounded-control border border-line-strong bg-surface px-4.5 text-sm font-semibold text-fg hover:bg-surface-2"
             >
               {t('health.petVaccinations.profile')}
             </Link>

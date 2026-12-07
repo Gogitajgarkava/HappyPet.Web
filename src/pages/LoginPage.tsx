@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext'
 import { ApiError, getErrorMessage } from '../api/client'
 import { Alert, Button, Field, Input } from '../components/ui'
 import { AuthShell, AuthLink } from '../components/AuthShell'
-import { PawMark } from '../components/BrandMark'
+import { LogoMark } from '../components/BrandMark'
 
 export function LoginPage() {
   const { t } = useTranslation()
@@ -45,7 +45,7 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      icon={<PawMark />}
+      icon={<LogoMark className="mx-0 size-14" />}
       title={t('auth.loginTitle')}
       subtitle={t('auth.loginSubtitle')}
       footer={
@@ -115,7 +115,7 @@ export function LoginPage() {
           </Link>
         </div>
 
-        <Button type="submit" fullWidth size="lg" className="rounded-pill" loading={pending}>
+        <Button type="submit" fullWidth size="lg" loading={pending}>
           {t('auth.loginTitle')}
         </Button>
       </form>

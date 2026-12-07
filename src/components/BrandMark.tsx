@@ -24,7 +24,12 @@ export function PawMark({ className }: { className?: string }) {
   )
 }
 
-/** Full lockup: mark in a rounded tile plus the wordmark. */
+/** The dog-and-cat logo; the same file is the browser tab icon. */
+export function LogoMark({ className }: { className?: string }) {
+  return <img src="/favicon.svg" alt="" aria-hidden className={cn('size-8', className)} />
+}
+
+/** Full lockup: logo plus the wordmark. */
 export function BrandLockup({
   subtitle,
   size = 'md',
@@ -34,20 +39,12 @@ export function BrandLockup({
   size?: 'sm' | 'md' | 'lg'
   className?: string
 }) {
-  const tile = { sm: 'size-8', md: 'size-10', lg: 'size-12' }[size]
-  const mark = { sm: 'size-4', md: 'size-5', lg: 'size-6' }[size]
-  const word = { sm: 'text-sm', md: 'text-base', lg: 'text-lg' }[size]
+  const mark = { sm: 'size-8', md: 'size-10', lg: 'size-12' }[size]
+  const word = { sm: 'text-base', md: 'text-lg', lg: 'text-xl' }[size]
 
   return (
     <span className={cn('flex items-center gap-2.5', className)}>
-      <span
-        className={cn(
-          'grid shrink-0 place-items-center rounded-[0.9rem] bg-brand text-brand-fg shadow-e1',
-          tile,
-        )}
-      >
-        <PawMark className={mark} />
-      </span>
+      <LogoMark className={cn('shrink-0', mark)} />
       <span className="min-w-0">
         <span className={cn('block truncate font-bold tracking-tight text-fg', word)}>
           HappyPet

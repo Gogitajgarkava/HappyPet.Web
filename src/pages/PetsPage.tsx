@@ -6,87 +6,9 @@ import { PawPrint } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { getPetsByOwner } from '../api/pets'
 import { getErrorMessage } from '../api/client'
-import type { PetResponse } from '../types/api'
 import { Alert, Button, PageHeader, Spinner } from '../components/ui'
 import { Pagination } from '../components/portal'
-import {
-  PetPhotoFrame,
-  formatAge,
-  genderLabels,
-  sizeLabels,
-  speciesLabels,
-} from '../components/public'
-
-function PetCard({ pet }: { pet: PetResponse }) {
-  const { t } = useTranslation()
-  const primaryPhoto = pet.photos.find((photo) => photo.isPrimary) ?? pet.photos[0]
-
-  return (
-    <Link
-      to={`/pets/${pet.id}`}
-      className="group overflow-hidden rounded-2xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-    >
-      <div className="relative">
-        <PetPhotoFrame
-          src={primaryPhoto?.url}
-          species={pet.species}
-          alt={pet.name}
-          className="h-40 w-full"
-        />
-        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          {pet.isLost && (
-            <span className="rounded-full bg-warning px-2.5 py-1 text-xs font-bold text-white dark:text-warning-bg shadow-sm">
-              {t('pets.card.lost')}
-            </span>
-          )}
-          {pet.isDeceased && (
-            <span className="rounded-full bg-fg px-2.5 py-1 text-xs font-bold text-bg shadow-sm">
-              {t('pets.card.deceased')}
-            </span>
-          )}
-          {pet.isPublicProfileEnabled && (
-            <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-brand-subtle-fg shadow-sm">
-              {t('pets.card.publicProfile')}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-fg group-hover:text-brand">{pet.name}</h2>
-            <p className="text-sm text-fg-muted">
-              {speciesLabels[pet.species]}
-              {pet.breed ? ` · ${pet.breed}` : ''}
-            </p>
-          </div>
-          <span className="rounded-lg bg-surface-3 px-2.5 py-1 text-xs font-semibold text-fg-muted">
-            {formatAge(pet.birthDate)}
-          </span>
-        </div>
-
-        <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-lg bg-surface-2 px-3 py-2">
-            <dt className="text-fg-muted">{t('pets.fields.gender')}</dt>
-            <dd className="mt-0.5 font-semibold text-fg">{genderLabels[pet.gender]}</dd>
-          </div>
-          <div className="rounded-lg bg-surface-2 px-3 py-2">
-            <dt className="text-fg-muted">{t('pets.fields.size')}</dt>
-            <dd className="mt-0.5 font-semibold text-fg">
-              {pet.size ? sizeLabels[pet.size] : '—'}
-            </dd>
-          </div>
-        </dl>
-
-        <p className="mt-4 text-xs text-fg-muted">
-          {t('pets.card.microchipInline')}{' '}
-          <span className="font-mono text-fg-muted">{pet.microchipNumber}</span>
-        </p>
-      </div>
-    </Link>
-  )
-}
+import { MyPetCard } from '../components/ListingCards'
 
 export function PetsPage() {
   const { t } = useTranslation()
@@ -111,13 +33,13 @@ export function PetsPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to="/vaccinations/due"
-              className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
+              className="inline-flex h-10.5 items-center rounded-control border border-line-strong bg-surface px-4.5 text-sm font-semibold text-fg hover:bg-surface-2"
             >
               {t('pets.list.dueVaccinations')}
             </Link>
             <Link
               to="/pets/new"
-              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-sm hover:bg-brand-hover"
+              className="inline-flex h-10.5 items-center rounded-control bg-brand px-4.5 text-sm font-semibold text-brand-fg hover:bg-brand-hover"
             >
               {t('pets.list.addPetAction')}
             </Link>
@@ -161,7 +83,7 @@ export function PetsPage() {
         <>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.items.map((pet) => (
-              <PetCard key={pet.id} pet={pet} />
+              <MyPetCard key={pet.id} pet={pet} />
             ))}
           </div>
           <Pagination

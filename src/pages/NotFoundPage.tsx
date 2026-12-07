@@ -13,7 +13,7 @@ export function NotFoundPage() {
       title={t('errorPages.notFoundTitle')}
       description={t('errorPages.notFoundText')}
       action={
-        <ButtonLink to="/" size="lg" className="rounded-pill">
+        <ButtonLink to="/" size="lg">
           {t('errorPages.backHome')}
         </ButtonLink>
       }

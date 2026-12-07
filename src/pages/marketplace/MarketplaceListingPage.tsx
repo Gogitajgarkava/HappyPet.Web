@@ -178,14 +178,14 @@ export function MarketplaceListingPage() {
         } · ${formatAge(listing.birthDate)} · ${listing.city}`}
         action={
           <>
-            <ButtonLink to="/marketplace" variant="secondary" className="rounded-pill">
+            <ButtonLink to="/marketplace" variant="secondary">
               {t('site.nav.marketplace')}
             </ButtonLink>
             {isOwner && (
               <>
                 <ButtonLink
                   to={`/marketplace/${listing.id}/edit`}
-                  className="rounded-pill"
+                 
                   icon={<Pencil />}
                 >
                   {t('listing.edit')}
@@ -193,7 +193,7 @@ export function MarketplaceListingPage() {
                 {listing.status === 'Active' && (
                   <Button
                     variant="danger"
-                    className="rounded-pill"
+                   
                     disabled={withdrawMutation.isPending}
                     onClick={() => setConfirmWithdraw(true)}
                   >
@@ -373,7 +373,7 @@ export function MarketplaceListingPage() {
               <Button
                 variant="secondary"
                 fullWidth
-                className="mt-4 rounded-pill"
+                className="mt-4"
                 onClick={() => setShowComplete((value) => !value)}
               >
                 {showComplete ? t('complete.close') : t('complete.open')}
@@ -450,7 +450,7 @@ export function MarketplaceListingPage() {
                 <Button
                   type="submit"
                   fullWidth
-                  className="rounded-pill"
+                 
                   loading={completeMutation.isPending}
                 >
                   {t('complete.submit')}

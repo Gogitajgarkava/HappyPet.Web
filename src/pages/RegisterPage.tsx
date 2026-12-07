@@ -9,7 +9,7 @@ import { useAuth } from '../auth/AuthContext'
 import { ApiError, getErrorMessage } from '../api/client'
 import { Alert, Button, Field, Input } from '../components/ui'
 import { AuthShell, AuthLink } from '../components/AuthShell'
-import { PawMark } from '../components/BrandMark'
+import { LogoMark } from '../components/BrandMark'
 
 /**
  * Built from `t` rather than declared at module scope, so the validation
@@ -123,7 +123,7 @@ export function RegisterPage() {
   return (
     <AuthShell
       width="lg"
-      icon={<PawMark />}
+      icon={<LogoMark className="mx-0 size-14" />}
       title={t('auth.registerTitle')}
       subtitle={t('auth.registerSubtitle')}
       footer={
@@ -237,7 +237,7 @@ export function RegisterPage() {
           </Field>
         </div>
 
-        <Button type="submit" fullWidth size="lg" className="rounded-pill" loading={pending}>
+        <Button type="submit" fullWidth size="lg" loading={pending}>
           {t('auth.registerTitle')}
         </Button>
       </form>

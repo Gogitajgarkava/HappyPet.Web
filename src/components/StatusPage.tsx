@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BlobBackdrop, cn } from './ui'
+import { cn } from './ui'
 
 /** Full-page state for 404 / 403 and anything else that stops navigation. */
 export function StatusPage({
@@ -18,9 +18,8 @@ export function StatusPage({
   tone?: 'brand' | 'accent'
 }) {
   return (
-    <div className="relative mx-auto max-w-xl overflow-hidden rounded-xsoft px-6 py-16 text-center sm:py-20">
-      <BlobBackdrop />
-      <div className="relative">
+    <div className="mx-auto max-w-xl px-6 py-16 text-center sm:py-20">
+      <div>
         {icon && (
           <span
             aria-hidden

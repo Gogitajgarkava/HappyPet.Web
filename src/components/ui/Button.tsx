@@ -18,14 +18,14 @@ const variants: Record<ButtonVariant, string> = {
 }
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-8 gap-1.5 px-2.5 text-xs',
-  md: 'h-9.5 gap-2 px-3.5 text-sm',
-  lg: 'h-11 gap-2 px-5 text-sm',
+  sm: 'h-9 gap-1.5 px-3.5 text-xs',
+  md: 'h-10.5 gap-2 px-4.5 text-sm',
+  lg: 'h-13 gap-2.5 rounded-2xl px-6 text-base',
   icon: 'size-9.5 shrink-0',
 }
 
 const baseClass =
-  'inline-flex items-center justify-center rounded-control font-medium transition-[background-color,color,box-shadow,transform] duration-150 disabled:pointer-events-none disabled:opacity-60'
+  'inline-flex items-center justify-center rounded-control font-semibold transition-[background-color,color,box-shadow,transform] duration-150 disabled:pointer-events-none disabled:opacity-60'
 
 function buttonClass({
   variant = 'primary',
