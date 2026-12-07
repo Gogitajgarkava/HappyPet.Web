@@ -78,7 +78,7 @@ export function PetPhotoFrame({
   return (
     <div
       className={cn(
-        'relative flex items-center justify-center overflow-hidden bg-gradient-to-br from-brand-100 via-surface-2 to-accent-soft dark:from-brand-950 dark:via-surface-2 dark:to-accent-bg',
+        'relative flex items-center justify-center overflow-hidden bg-surface-2',
         className,
       )}
     >
@@ -87,7 +87,7 @@ export function PetPhotoFrame({
       ) : (
         <span
           aria-hidden
-          className={cn('text-brand/35 dark:text-brand/30 [&>svg]:size-14', iconClassName)}
+          className={cn('text-fg-subtle [&>svg]:size-10', iconClassName)}
         >
           {speciesIcons[species]}
         </span>

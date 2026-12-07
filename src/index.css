@@ -5,7 +5,7 @@
 
 /* ── Raw palette ───────────────────────────────────────────────────────── */
 @theme {
-  --font-sans: "Inter", "Noto Sans Georgian", "Sylfaen", system-ui, sans-serif;
+  --font-sans: "Mona Sans", "Noto Sans Georgian", "Sylfaen", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
   --color-brand-50: #eefbf3;
@@ -26,17 +26,17 @@
 
   /* Radius scale. `card`/`control` are the dense admin values; `soft` and
      `pill` are the consumer-facing shapes used across the public site. */
-  --radius-card: 0.875rem;
-  --radius-control: 0.625rem;
+  --radius-card: 1.25rem;
+  --radius-control: 0.75rem;
   --radius-soft: 1.5rem;
-  --radius-xsoft: 2rem;
+  --radius-xsoft: 1.75rem;
   --radius-pill: 9999px;
 
   /* Elevation — tuned to be near-invisible in dark mode, where we use
      borders instead of shadows to express depth. */
-  --shadow-e1: 0 1px 2px 0 rgb(16 24 40 / 0.04), 0 1px 3px 0 rgb(16 24 40 / 0.06);
-  --shadow-e2: 0 2px 4px -1px rgb(16 24 40 / 0.05), 0 4px 12px -2px rgb(16 24 40 / 0.08);
-  --shadow-e3: 0 8px 16px -4px rgb(16 24 40 / 0.08), 0 20px 40px -8px rgb(16 24 40 / 0.12);
+  --shadow-e1: 0 0 #0000;
+  --shadow-e2: 0 16px 40px -24px rgb(7 9 13 / 0.25);
+  --shadow-e3: 0 24px 64px -28px rgb(7 9 13 / 0.4);
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -46,17 +46,17 @@
    a consumer pet product. Warmth lives in the neutral ramp so every surface
    inherits it, rather than being painted on per component. */
 :root {
-  --sx-bg: #fbf9f6;
+  --sx-bg: #ebf1f2;
   --sx-surface: #ffffff;
-  --sx-surface-2: #f6f2ec;
-  --sx-surface-3: #ece5da;
-  --sx-border: #e9e2d7;
-  --sx-border-strong: #d6ccbd;
-  --sx-fg: #1c1814;
-  --sx-fg-muted: #6b6155;
-  --sx-fg-subtle: #9b8f80;
-  --sx-brand: var(--color-brand-600);
-  --sx-brand-hover: var(--color-brand-700);
+  --sx-surface-2: #f5f9fa;
+  --sx-surface-3: #e2e9eb;
+  --sx-border: #cbd4d7;
+  --sx-border-strong: #848d90;
+  --sx-fg: #050505;
+  --sx-fg-muted: #454644;
+  --sx-fg-subtle: #5f605c;
+  --sx-brand: var(--color-brand-700);
+  --sx-brand-hover: var(--color-brand-800);
   --sx-brand-fg: #ffffff;
   --sx-brand-subtle: var(--color-brand-50);
   --sx-brand-subtle-fg: var(--color-brand-800);
@@ -80,7 +80,7 @@
 
   /* Warm secondary accent — the friendly counterweight to the brand green.
      Used sparingly: hero highlights, soft photo frames, one-off emphasis. */
-  --sx-accent: #c0562a;
+  --sx-accent: #a3461f;
   --sx-accent-bg: #fdf1e9;
   --sx-accent-border: #f5d8c4;
   --sx-accent-soft: #fbe4d5;
@@ -88,21 +88,21 @@
 
 /* ── Semantic tokens: dark ─────────────────────────────────────────────── */
 .dark {
-  --sx-bg: #121010;
-  --sx-surface: #1a1716;
-  --sx-surface-2: #221e1c;
-  --sx-surface-3: #2b2623;
-  --sx-border: #403934;
-  --sx-border-strong: #756a60;
-  --sx-fg: #f1ece5;
-  --sx-fg-muted: #bdb3a7;
-  --sx-fg-subtle: #998d81;
-  --sx-brand: var(--color-brand-500);
-  --sx-brand-hover: var(--color-brand-400);
-  --sx-brand-fg: #04271b;
-  --sx-brand-subtle: #12291e;
-  --sx-brand-subtle-fg: var(--color-brand-300);
-  --sx-brand-ring: #11402c;
+  --sx-bg: #14171a;
+  --sx-surface: #1e2226;
+  --sx-surface-2: #252a2f;
+  --sx-surface-3: #2e343a;
+  --sx-border: #434a52;
+  --sx-border-strong: #7a838c;
+  --sx-fg: #e4e8eb;
+  --sx-fg-muted: #c1c8ce;
+  --sx-fg-subtle: #a3adb5;
+  --sx-brand: #52cc92;
+  --sx-brand-hover: #7bd9ab;
+  --sx-brand-fg: #062a1c;
+  --sx-brand-subtle: #1d3a2e;
+  --sx-brand-subtle-fg: #9ce5c2;
+  --sx-brand-ring: #2c5744;
 
   --sx-success: #58cf92;
   --sx-success-bg: #11291d;
@@ -195,6 +195,11 @@ body {
 /* Georgian text needs a slightly looser rhythm than Latin at the same size. */
 :lang(ka) {
   letter-spacing: 0;
+}
+
+/* Uppercasing Georgian produces Mtavruli capitals, which read wrong in running UI. */
+:lang(ka) .uppercase {
+  text-transform: none;
 }
 
 ::selection {
@@ -321,4 +326,21 @@ html {
 button:not(:disabled):active,
 a[class*="rounded"]:active {
   transform: scale(0.98);
+}
+
+/* Floating translucent bar. Falls back to a nearly solid fill without blur. */
+@utility glass {
+  background-color: color-mix(in srgb, var(--sx-surface) 82%, transparent);
+  border: 1px solid var(--sx-border);
+  backdrop-filter: blur(24px) saturate(150%);
+}
+
+/* Bright photos glare on a dark page; hovering shows them at full strength. */
+.dark main img {
+  filter: brightness(0.9);
+  transition: filter 0.2s;
+}
+
+.dark main img:hover {
+  filter: none;
 }

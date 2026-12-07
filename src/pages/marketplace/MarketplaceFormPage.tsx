@@ -179,7 +179,7 @@ export function MarketplaceFormPage() {
           <ButtonLink
             to={isEdit ? `/marketplace/${listingId}` : '/marketplace'}
             variant="secondary"
-            className="rounded-pill"
+           
           >
             {t('common.back')}
           </ButtonLink>
@@ -365,7 +365,7 @@ export function MarketplaceFormPage() {
             <ButtonLink
               to={isEdit ? `/marketplace/${listingId}` : '/marketplace'}
               variant="secondary"
-              className="rounded-pill"
+             
             >
               {t('common.cancel')}
             </ButtonLink>

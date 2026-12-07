@@ -2,13 +2,9 @@ import i18n from './index'
 import { ApiError } from '../api/client'
 
 /**
- * The API currently returns its `message` in Georgian only, so we never show
- * it. We translate off the stable `code` field instead and fall back to the
- * HTTP status. See `errors.*` in the locale bundles.
- *
- * If backend localisation is added later (Accept-Language + .resx), the only
- * change needed here is to prefer `error.message` when the response carries a
- * `Content-Language` matching the active UI language.
+ * Our own text for a `code` wins (see `errors.*` in the locale bundles). For
+ * codes without one, the API's `message` is shown: it is written in the
+ * language we ask for with Accept-Language. The HTTP status is the last resort.
  */
 export function translateApiError(error: unknown): string {
   const t = i18n.t
@@ -26,7 +22,10 @@ export function translateApiError(error: unknown): string {
       return t(`errors.${error.code}` as 'errors.unknown')
     }
 
-    // 3. HTTP status fallback.
+    // 3. The API's own explanation of a specific code.
+    if (error.message) return error.message
+
+    // 4. HTTP status fallback.
     const statusKey = `errors.http.${error.status}`
     if (i18n.exists(statusKey)) {
       return t(statusKey as 'errors.unknown')

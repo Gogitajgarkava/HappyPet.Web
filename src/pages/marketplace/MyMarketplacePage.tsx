@@ -59,13 +59,13 @@ export function MyMarketplacePage() {
           <div className="flex gap-2">
             <Link
               to="/marketplace"
-              className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
+              className="inline-flex h-10.5 items-center rounded-control border border-line-strong bg-surface px-4.5 text-sm font-semibold text-fg hover:bg-surface-2"
             >
               {t('site.nav.marketplace')}
             </Link>
             <Link
               to="/marketplace/new"
-              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-sm hover:bg-brand-hover"
+              className="inline-flex h-10.5 items-center rounded-control bg-brand px-4.5 text-sm font-semibold text-brand-fg hover:bg-brand-hover"
             >
               {t('account.myListings.newListing')}
             </Link>

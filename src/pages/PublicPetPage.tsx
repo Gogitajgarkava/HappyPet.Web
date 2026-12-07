@@ -50,7 +50,7 @@ export function PublicPetPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
+      <div className="overflow-hidden rounded-soft border border-line bg-surface">
         <div className="relative">
           <PetPhotoFrame
             src={primaryPhoto?.url}
@@ -180,7 +180,7 @@ export function PublicPetPage() {
       <div className="mt-5 text-center">
         <Link
           to="/lost"
-          className="inline-flex rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
+          className="inline-flex h-10.5 items-center rounded-control border border-line-strong bg-surface px-4.5 text-sm font-semibold text-fg hover:bg-surface-2"
         >
           {t('health.publicPet.lostPetsPage')}
         </Link>

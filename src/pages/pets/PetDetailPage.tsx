@@ -25,6 +25,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Select,
   Spinner,
 } from '../../components/ui'
 import {
@@ -35,6 +36,8 @@ import {
   speciesLabels,
 } from '../../components/public'
 import { formatDate } from '../../components/portal'
+import { CITIES, type CityKey } from '../../data/cities'
+import { useGeolocation } from '../../hooks/useGeolocation'
 import type { PetPhotoResponse } from '../../types/api'
 
 // Evaluated once at module load: calling Date() during render is impure.
@@ -54,8 +57,9 @@ export function PetDetailPage() {
   const [showLostForm, setShowLostForm] = useState(false)
   const [lostForm, setLostForm] = useState({
     lastSeenAt: '',
-    latitude: '',
-    longitude: '',
+    place: '' as '' | 'me' | CityKey,
+    latitude: 0,
+    longitude: 0,
     lastSeenAddress: '',
     contactPhone: '',
   })
@@ -82,6 +86,8 @@ export function PetDetailPage() {
     }
     setShowLostForm((value) => !value)
   }
+
+  const { locating, locate } = useGeolocation()
 
   const petQuery = useQuery({
     queryKey: ['pet', petId],
@@ -164,8 +170,8 @@ export function PetDetailPage() {
     mutationFn: () =>
       reportLostPet(petId, {
         lastSeenAt: new Date(lostForm.lastSeenAt).toISOString(),
-        latitude: Number(lostForm.latitude),
-        longitude: Number(lostForm.longitude),
+        latitude: lostForm.latitude,
+        longitude: lostForm.longitude,
         lastSeenAddress: lostForm.lastSeenAddress.trim() || null,
         contactPhone: lostForm.contactPhone.trim() || null,
       }),
@@ -217,7 +223,7 @@ export function PetDetailPage() {
 
   function submitLost(event: FormEvent) {
     event.preventDefault()
-    if (lostForm.latitude.trim() === '' || lostForm.longitude.trim() === '') {
+    if (!lostForm.place) {
       setMessage({ tone: 'danger', text: t('pets.detail.coordsRequired') })
       return
     }
@@ -252,13 +258,13 @@ export function PetDetailPage() {
           <div className="flex flex-wrap gap-2">
             <Link
               to="/pets"
-              className="rounded-xl border border-line-strong bg-surface px-4 py-2.5 text-sm font-semibold text-fg shadow-sm hover:bg-surface-2"
+              className="inline-flex h-10.5 items-center rounded-control border border-line-strong bg-surface px-4.5 text-sm font-semibold text-fg hover:bg-surface-2"
             >
               {t('pets.detail.list')}
             </Link>
             <Link
               to={`/pets/${pet.id}/edit`}
-              className="rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-brand-fg shadow-sm hover:bg-brand-hover"
+              className="inline-flex h-10.5 items-center rounded-control bg-brand px-4.5 text-sm font-semibold text-brand-fg hover:bg-brand-hover"
             >
               {t('pets.detail.edit')}
             </Link>
@@ -408,28 +414,54 @@ export function PetDetailPage() {
                         }
                       />
                     </Field>
-                    <Field label={t('pets.detail.latitude')} htmlFor="lost-lat">
-                      <Input
-                        id="lost-lat"
-                        inputMode="decimal"
-                        value={lostForm.latitude}
-                        onChange={(event) =>
-                          setLostForm((current) => ({ ...current, latitude: event.target.value }))
-                        }
-                        placeholder="41.7151"
-                      />
-                    </Field>
-                    <Field label={t('pets.detail.longitude')} htmlFor="lost-lng">
-                      <Input
-                        id="lost-lng"
-                        inputMode="decimal"
-                        value={lostForm.longitude}
-                        onChange={(event) =>
-                          setLostForm((current) => ({ ...current, longitude: event.target.value }))
-                        }
-                        placeholder="44.8271"
-                      />
-                    </Field>
+                    <div className="space-y-2 sm:col-span-2">
+                      <p className="text-sm font-semibold text-fg">{t('pets.detail.where')}</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          loading={locating}
+                          onClick={() =>
+                            locate((here) =>
+                              setLostForm((current) => ({ ...current, ...here, place: 'me' })),
+                            )
+                          }
+                        >
+                          {t('pets.detail.useHere')}
+                        </Button>
+                        <Select
+                          aria-label={t('pets.detail.chooseCity')}
+                          className="w-auto"
+                          value={lostForm.place === 'me' ? '' : lostForm.place}
+                          onChange={(event) => {
+                            const city = CITIES.find((item) => item.key === event.target.value)
+                            setLostForm((current) => ({
+                              ...current,
+                              place: city?.key ?? '',
+                              latitude: city?.latitude ?? 0,
+                              longitude: city?.longitude ?? 0,
+                            }))
+                          }}
+                        >
+                          <option value="">{t('pets.detail.chooseCity')}</option>
+                          {CITIES.map((city) => (
+                            <option key={city.key} value={city.key}>
+                              {t(`cities.${city.key}`)}
+                            </option>
+                          ))}
+                        </Select>
+                      </div>
+                      {lostForm.place && (
+                        <p role="status" className="text-sm text-brand">
+                          {t('pets.detail.placeSet', {
+                            place:
+                              lostForm.place === 'me'
+                                ? t('lost.nearYou')
+                                : t(`cities.${lostForm.place}`),
+                          })}
+                        </p>
+                      )}
+                    </div>
                     <div className="sm:col-span-2">
                       <Field label={t('pets.detail.address')} htmlFor="lost-address">
                         <Input

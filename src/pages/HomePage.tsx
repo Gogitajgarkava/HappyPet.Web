@@ -1,220 +1,187 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import {
-  BellRing,
-  Heart,
-  QrCode,
-  Search,
-  ShieldCheck,
-  ShoppingBag,
-  Sparkles,
-  Syringe,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
-import {
-  BlobBackdrop,
-  ButtonLink,
-  FeatureCard,
-  Pill,
-  SoftLinkCard,
-  SoftSection,
-} from '../components/ui'
-import { PawMark } from '../components/BrandMark'
+import { getLostPets } from '../api/pets'
+import { getAdoptionListings, getShelters } from '../api/shelter'
+import { getMarketplaceListings } from '../api/marketplace'
+import { ButtonLink, CardGridSkeleton, formatNumber } from '../components/ui'
+import { AdoptionCard, LostPetCard } from '../components/ListingCards'
+
+const PREVIEW_SIZE = 4
+
+const SECTIONS = [
+  { key: 'adoptions', to: '/adoptions' },
+  { key: 'marketplace', to: '/marketplace' },
+  { key: 'lost', to: '/lost' },
+  { key: 'shelters', to: '/shelters' },
+] as const
 
 export function HomePage() {
   const { t } = useTranslation()
-  const { status, user } = useAuth()
+  const { status } = useAuth()
   const isAuthenticated = status === 'authenticated'
 
+  const adoptions = useQuery({
+    queryKey: ['adoptions', 'listings', 'home'],
+    queryFn: () => getAdoptionListings({ page: 1, pageSize: PREVIEW_SIZE }),
+  })
+  const lost = useQuery({
+    queryKey: ['pets', 'lost', 'home'],
+    queryFn: () => getLostPets({ page: 1, pageSize: PREVIEW_SIZE }),
+  })
+  // Only the totals of these two are shown.
+  const market = useQuery({
+    queryKey: ['marketplace', 'listings', 'home'],
+    queryFn: () => getMarketplaceListings({ page: 1, pageSize: 1 }),
+  })
+  const shelters = useQuery({
+    queryKey: ['shelters', 'home'],
+    queryFn: () => getShelters({ page: 1, pageSize: 1 }),
+  })
+
+  const totals = {
+    adoptions: adoptions.data?.totalCount,
+    marketplace: market.data?.totalCount,
+    lost: lost.data?.totalCount,
+    shelters: shelters.data?.totalCount,
+  }
+
   return (
-    <div className="space-y-16 sm:space-y-20">
-      {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden rounded-xsoft border border-line bg-surface shadow-e2">
-        <BlobBackdrop />
-
-        <div className="relative grid items-center gap-8 p-7 sm:p-10 lg:grid-cols-[1.1fr_1fr] lg:gap-12 lg:p-14">
-          <div className="min-w-0">
-            <Pill tone="accent" icon={<Sparkles />}>
-              {t('home.eyebrow')}
-            </Pill>
-
-            <h1 className="mt-5 text-4xl font-bold leading-[1.1] tracking-tight text-fg sm:text-5xl lg:text-[3.4rem]">
-              {t('home.headline')}{' '}
-              <span className="relative inline-block text-brand">
-                {t('home.headlineAccent')}
-                {/* Hand-drawn underline, so the accent reads warm not corporate */}
-                <svg
-                  aria-hidden
-                  viewBox="0 0 200 12"
-                  preserveAspectRatio="none"
-                  className="absolute -bottom-1.5 left-0 h-2.5 w-full text-accent"
-                >
-                  <path
-                    d="M2 8.5c38-5 70-6.5 99-5.5s58 3.5 97 1"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </span>
-            </h1>
-
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-fg-muted sm:text-lg">
-              {t('home.subheadline')}
-            </p>
-
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              {isAuthenticated ? (
-                <>
-                  <ButtonLink to="/pets" size="lg" className="rounded-pill" icon={<PawMark />}>
-                    {t('home.ctaMyPets')}
-                  </ButtonLink>
-                  <ButtonLink to="/profile" size="lg" variant="secondary" className="rounded-pill">
-                    {t('home.ctaProfile')}
-                  </ButtonLink>
-                </>
-              ) : (
-                <>
-                  <ButtonLink to="/register" size="lg" className="rounded-pill">
-                    {t('home.ctaPrimary')}
-                  </ButtonLink>
-                  <ButtonLink to="/login" size="lg" variant="secondary" className="rounded-pill">
-                    {t('site.auth.login')}
-                  </ButtonLink>
-                </>
-              )}
-            </div>
-
-            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-subtle">
-                <ShieldCheck aria-hidden className="size-4 text-brand" />
-                {t('home.trustAirs')}
-              </span>
-              {isAuthenticated && user && (
-                <span className="text-xs text-fg-subtle">
-                  {t('home.welcomeBack', { name: user.firstName })}
-                </span>
-              )}
-            </div>
+    <div className="space-y-20">
+      {/* Headline on the left, live numbers from the API on the right. */}
+      <section className="grid items-center gap-10 pt-4 sm:pt-10 lg:grid-cols-[1.1fr_0.9fr]">
+        <div>
+          <p className="text-xs font-semibold tracking-widest text-fg-subtle">{t('home.eyebrow')}</p>
+          <h1 className="mt-4 text-4xl font-extrabold leading-[1.1] tracking-tight text-fg sm:text-5xl">
+            {t('home.headline')}
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-fg-muted">
+            {t('home.subheadline')}
+          </p>
+          <div className="mt-8 flex flex-wrap gap-2.5">
+            <ButtonLink to={isAuthenticated ? '/pets' : '/register'} size="lg">
+              {isAuthenticated ? t('home.ctaMyPets') : t('home.ctaPrimary')}
+            </ButtonLink>
+            <ButtonLink to="/lost" size="lg" variant="secondary">
+              {t('home.ctaLost')}
+            </ButtonLink>
           </div>
+        </div>
 
-          {/* Hero visual. Swap the inner block for an <img> of a real pet
-              photo when you have one — the frame and aspect stay the same. */}
-          <div className="relative hidden lg:block">
-            <div className="relative aspect-4/5 overflow-hidden rounded-soft border border-line bg-gradient-to-br from-brand-100 via-surface to-accent-soft shadow-e2 dark:from-brand-950 dark:via-surface-2 dark:to-accent-bg">
-              <PawMark className="absolute left-1/2 top-1/2 size-40 -translate-x-1/2 -translate-y-1/2 text-brand/25 dark:text-brand/20" />
-            </div>
-
-            {/* Floating detail card — the one piece of playful depth */}
-            <div className="absolute -bottom-5 -left-8 flex items-center gap-3 rounded-soft border border-line bg-surface p-3.5 pr-5 shadow-e3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-pill bg-brand-subtle text-brand-subtle-fg">
-                <Syringe aria-hidden className="size-5" />
+        <div className="grid grid-cols-2 gap-3">
+          {SECTIONS.map(({ key, to }) => (
+            <Link
+              key={key}
+              to={to}
+              className="rounded-soft border border-line bg-surface p-5 transition-colors hover:border-line-strong"
+            >
+              <span className="block text-4xl font-extrabold tracking-tight text-fg">
+                {totals[key] === undefined ? '—' : formatNumber(totals[key])}
               </span>
-              <div>
-                <p className="text-sm font-semibold text-fg">
-                  {t('home.features.reminders')}
-                </p>
-                <p className="text-xs text-fg-subtle">{t('home.eyebrow')}</p>
-              </div>
-            </div>
-          </div>
+              <span className="mt-1 block text-sm text-fg-muted">{t(`home.services.${key}`)}</span>
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* ── Public services ──────────────────────────────────────────────── */}
-      <SoftSection
-        title={t('home.servicesTitle')}
-        description={t('home.servicesDescription')}
-      >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SoftLinkCard
-            to="/marketplace"
-            icon={<ShoppingBag />}
-            title={t('home.services.marketplace')}
-            description={t('home.services.marketplaceText')}
-          />
-          <SoftLinkCard
-            to="/adoptions"
-            icon={<Heart />}
-            tone="accent"
-            title={t('home.services.adoptions')}
-            description={t('home.services.adoptionsText')}
-          />
-          <SoftLinkCard
-            to="/shelters"
-            icon={<PawMark />}
-            title={t('home.services.shelters')}
-            description={t('home.services.sheltersText')}
-          />
-          <SoftLinkCard
-            to="/lost"
-            icon={<Search />}
-            tone="accent"
-            title={t('home.services.lost')}
-            description={t('home.services.lostText')}
-          />
+      <section>
+        <h2 className="text-3xl font-bold tracking-tight text-fg">{t('home.servicesTitle')}</h2>
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {SECTIONS.map(({ key, to }) => (
+            <Link
+              key={key}
+              to={to}
+              className="group flex flex-col rounded-soft border border-line bg-surface p-6 transition-colors hover:border-line-strong"
+            >
+              <h3 className="text-lg font-bold text-fg">{t(`home.services.${key}`)}</h3>
+              <p className="mt-2 flex-1 text-sm leading-relaxed text-fg-muted">
+                {t(`home.services.${key}Text`)}
+              </p>
+              <span className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
+                {t('home.open')}
+                <ArrowRight aria-hidden className="size-4 transition-transform group-hover:translate-x-1" />
+              </span>
+            </Link>
+          ))}
         </div>
-      </SoftSection>
+      </section>
 
-      {/* ── Features ─────────────────────────────────────────────────────── */}
-      <SoftSection
-        title={t('home.featuresTitle')}
-        description={t('home.featuresDescription')}
-      >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <FeatureCard
-            icon={<PawMark />}
-            title={t('home.features.profile')}
-            description={t('home.features.profileText')}
-          />
-          <FeatureCard
-            icon={<BellRing />}
-            tone="accent"
-            title={t('home.features.reminders')}
-            description={t('home.features.remindersText')}
-          />
-          <FeatureCard
-            icon={<Heart />}
-            title={t('home.features.adoption')}
-            description={t('home.features.adoptionText')}
-          />
-          <FeatureCard
-            icon={<QrCode />}
-            tone="accent"
-            title={t('home.features.qr')}
-            description={t('home.features.qrText')}
-          />
-        </div>
-      </SoftSection>
+      {/* A section is hidden when its request fails or returns nothing. */}
+      {(adoptions.isPending || Boolean(adoptions.data?.items.length)) && (
+        <Preview title={t('home.adoptionsTitle')} to="/adoptions" loading={adoptions.isPending}>
+          {adoptions.data?.items.map((listing) => (
+            <AdoptionCard key={listing.id} listing={listing} />
+          ))}
+        </Preview>
+      )}
 
-      {/* ── Closing CTA ──────────────────────────────────────────────────── */}
+      {(lost.isPending || Boolean(lost.data?.items.length)) && (
+        <Preview title={t('home.lostTitle')} to="/lost" loading={lost.isPending}>
+          {lost.data?.items.map((pet) => <LostPetCard key={pet.id} pet={pet} />)}
+        </Preview>
+      )}
+
+      <section>
+        <h2 className="text-3xl font-bold tracking-tight text-fg">{t('home.stepsTitle')}</h2>
+        <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+          {([1, 2, 3] as const).map((step) => (
+            <li key={step} className="rounded-soft border border-line bg-surface p-6">
+              <span className="text-xs font-semibold tracking-widest text-fg-subtle">0{step}</span>
+              <p className="mt-3 text-lg font-bold text-fg">{t(`home.steps.title${step}`)}</p>
+              <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+                {t(`home.steps.text${step}`)}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
       {!isAuthenticated && (
-        <section className="relative overflow-hidden rounded-xsoft border border-brand-ring bg-brand-subtle px-7 py-12 text-center sm:px-10 sm:py-14">
-          <PawMark
-            className="absolute -right-6 -top-8 size-44 text-brand/10 dark:text-brand/15"
-          />
-          <div className="relative mx-auto max-w-lg">
-            <h2 className="text-2xl font-bold tracking-tight text-fg sm:text-3xl">
-              {t('home.ctaBannerTitle')}
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-fg-muted sm:text-base">
-              {t('home.ctaBannerText')}
-            </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-3">
-              <ButtonLink to="/register" size="lg" className="rounded-pill">
-                {t('home.ctaPrimary')}
-              </ButtonLink>
-              <Link
-                to="/adoptions"
-                className="inline-flex h-11 items-center rounded-pill px-5 text-sm font-medium text-fg-muted transition hover:text-fg"
-              >
-                {t('site.nav.adoptions')}
-              </Link>
-            </div>
+        <section className="rounded-xsoft border border-line bg-surface px-6 py-12 text-center">
+          <h2 className="text-3xl font-bold tracking-tight text-fg">{t('home.joinTitle')}</h2>
+          <p className="mx-auto mt-3 max-w-lg text-fg-muted">{t('home.joinText')}</p>
+          <div className="mt-7 flex flex-wrap justify-center gap-2.5">
+            <ButtonLink to="/register" size="lg">
+              {t('home.ctaPrimary')}
+            </ButtonLink>
+            <ButtonLink to="/login" size="lg" variant="secondary">
+              {t('site.auth.login')}
+            </ButtonLink>
           </div>
         </section>
       )}
     </div>
+  )
+}
+
+function Preview({
+  title,
+  to,
+  loading,
+  children,
+}: {
+  title: string
+  to: string
+  loading: boolean
+  children: ReactNode
+}) {
+  const { t } = useTranslation()
+  return (
+    <section>
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <h2 className="text-3xl font-bold tracking-tight text-fg">{title}</h2>
+        <ButtonLink to={to} size="sm" variant="secondary" className="shrink-0">
+          {t('home.seeAll')}
+        </ButtonLink>
+      </div>
+      {loading ? (
+        <CardGridSkeleton />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+      )}
+    </section>
   )
 }

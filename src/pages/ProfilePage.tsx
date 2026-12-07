@@ -72,7 +72,7 @@ export function ProfilePage() {
     navigate('/login', { replace: true })
   }
 
-  const initials = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()
+  const initials = `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`
 
   return (
     <div>

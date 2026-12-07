@@ -107,7 +107,7 @@ export function VerifyEmailPage() {
           type="submit"
           fullWidth
           size="lg"
-          className="rounded-pill"
+         
           loading={pending}
           disabled={code.length !== 6}
         >
@@ -118,7 +118,7 @@ export function VerifyEmailPage() {
           type="button"
           variant="secondary"
           fullWidth
-          className="rounded-pill"
+         
           loading={resending}
           disabled={cooldown > 0}
           onClick={handleResend}

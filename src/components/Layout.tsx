@@ -77,14 +77,14 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
-      <header className="sticky top-0 z-40 border-b border-line/80 bg-bg/80 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-5">
+        <div className="glass mx-auto flex h-16 w-full max-w-6xl items-center gap-3 rounded-[1.25rem] px-4 shadow-e2">
           <Link to="/" className="shrink-0">
             <BrandLockup size="sm" />
           </Link>
 
           {/* Desktop nav — pill-shaped, grouped in a tinted track */}
-          <nav className="ml-2 hidden flex-1 items-center gap-0.5 lg:flex">
+          <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex">
             {publicNav.map((item) => (
               <NavLink
                 key={item.to}
@@ -92,10 +92,8 @@ export function Layout() {
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'rounded-pill px-3.5 py-2 text-sm font-medium transition',
-                    isActive
-                      ? 'bg-brand-subtle text-brand-subtle-fg'
-                      : 'text-fg-muted hover:bg-surface-2 hover:text-fg',
+                    'rounded-control px-3 py-2 text-[0.8125rem] font-semibold tracking-wide transition-colors',
+                    isActive ? 'bg-surface-3 text-fg' : 'text-fg-muted hover:text-fg',
                   )
                 }
               >
@@ -155,7 +153,7 @@ export function Layout() {
                 <Button variant="ghost" size="sm" onClick={() => navigate('/login')}>
                   {t('site.auth.login')}
                 </Button>
-                <Button size="sm" className="rounded-pill" onClick={() => navigate('/register')}>
+                <Button size="sm" onClick={() => navigate('/register')}>
                   {t('site.auth.register')}
                 </Button>
               </div>
@@ -242,10 +240,10 @@ export function Layout() {
         </div>
       </main>
 
-      <footer className="mt-8 border-t border-line bg-surface">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="lg:col-span-2">
+      <footer className="mt-12 overflow-hidden border-t border-line">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-8 pt-16 sm:px-6">
+          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr]">
+            <div>
               <BrandLockup size="md" />
               <p className="mt-3 max-w-xs text-sm leading-relaxed text-fg-muted">
                 {t('site.footer.tagline')}
@@ -266,7 +264,14 @@ export function Layout() {
             />
           </div>
 
-          <div className="mt-9 flex items-center gap-2 border-t border-line pt-6 text-xs text-fg-subtle">
+          <p
+            aria-hidden
+            className="mt-12 select-none text-center text-[clamp(3.5rem,15vw,11rem)] font-extrabold leading-none tracking-tighter text-surface-3"
+          >
+            HappyPet
+          </p>
+
+          <div className="mt-6 flex items-center gap-2 border-t border-line pt-6 text-xs text-fg-subtle">
             <PawMark className="size-3.5 text-fg-subtle" />
             {t('site.footer.rights', { year: CURRENT_YEAR })}
           </div>

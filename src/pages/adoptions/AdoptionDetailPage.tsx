@@ -120,7 +120,7 @@ export function AdoptionDetailPage() {
           listing.breed ? ` · ${listing.breed}` : ''
         } · ${formatAgeMonths(listing.ageMonths)} · ${listing.city}`}
         action={
-          <ButtonLink to="/adoptions" variant="secondary" className="rounded-pill">
+          <ButtonLink to="/adoptions" variant="secondary">
             {t('detail.allListings')}
           </ButtonLink>
         }
@@ -249,7 +249,7 @@ export function AdoptionDetailPage() {
                 <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
                   {t('application.loginPrompt')}
                 </p>
-                <ButtonLink to="/login" className="mt-4 rounded-pill">
+                <ButtonLink to="/login" className="mt-4">
                   {t('site.auth.login')}
                 </ButtonLink>
               </>
@@ -261,7 +261,7 @@ export function AdoptionDetailPage() {
                 <ButtonLink
                   to="/adoptions/applications"
                   variant="secondary"
-                  className="rounded-pill"
+                 
                   icon={<CheckCircle2 />}
                 >
                   {t('site.nav.myApplications')}
@@ -334,7 +334,7 @@ export function AdoptionDetailPage() {
                   <Button
                     type="submit"
                     fullWidth
-                    className="rounded-pill"
+                   
                     loading={applyMutation.isPending}
                   >
                     {t('application.submit')}

@@ -14,7 +14,7 @@ export function ForbiddenPage() {
       title={t('errorPages.forbiddenTitle')}
       description={t('errorPages.forbiddenText')}
       action={
-        <ButtonLink to="/" size="lg" className="rounded-pill">
+        <ButtonLink to="/" size="lg">
           {t('errorPages.backHome')}
         </ButtonLink>
       }

@@ -21,10 +21,10 @@ export function CardGridSkeleton({
       {Array.from({ length: count }, (_, index) => (
         <div
           key={index}
-          className="overflow-hidden rounded-soft border border-line bg-surface shadow-e1"
+          className="rounded-soft border border-line bg-surface p-3.5"
         >
-          {withMedia && <Skeleton className="h-44 w-full rounded-none" />}
-          <div className="space-y-2.5 p-5">
+          {withMedia && <Skeleton className="aspect-4/3 w-full rounded-2xl" />}
+          <div className="space-y-2.5 pt-3">
             <Skeleton className="h-4 w-2/5" />
             <Skeleton className="h-3 w-3/4" />
             <Skeleton className="h-3 w-1/3" />
@@ -112,62 +112,5 @@ export function BrowseResults<T>({
         onPageChange={onPageChange}
       />
     </>
-  )
-}
-
-/**
- * Filter panel for the public browse pages. Softer than the admin
- * `FilterBar`, and it owns the submit/reset row so pages don't repeat it.
- */
-export function BrowseFilters({
-  children,
-  onSubmit,
-  onReset,
-  tone = 'surface',
-  title,
-  description,
-}: {
-  children: ReactNode
-  onSubmit: () => void
-  onReset: () => void
-  tone?: 'surface' | 'warning'
-  title?: ReactNode
-  description?: ReactNode
-}) {
-  const { t } = useTranslation()
-
-  return (
-    <form
-      className={cn(
-        'mb-6 rounded-soft border p-4 shadow-e1 sm:p-5',
-        tone === 'warning'
-          ? 'border-warning-line bg-warning-bg'
-          : 'border-line bg-surface',
-      )}
-      onSubmit={(event) => {
-        event.preventDefault()
-        onSubmit()
-      }}
-    >
-      {title && (
-        <div className="mb-3.5">
-          <p className="text-sm font-semibold text-fg">{title}</p>
-          {description && (
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-muted">{description}</p>
-          )}
-        </div>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="submit" className="rounded-pill">
-          {t('common.search')}
-        </Button>
-        <Button type="button" variant="ghost" className="rounded-pill" onClick={onReset}>
-          {t('common.clear')}
-        </Button>
-      </div>
-    </form>
   )
 }
