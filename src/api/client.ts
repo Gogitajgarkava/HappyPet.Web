@@ -48,9 +48,8 @@ async function parseApiError(response: Response): Promise<ApiError> {
     body = null
   }
 
-  // The raw `message` is whatever language the API produced. It is kept for
-  // diagnostics only — user-facing text is resolved from `code` by the
-  // formatter registered in `setErrorFormatter` (see src/i18n/errors.ts).
+  // User-facing text is chosen by the formatter registered in
+  // `setErrorFormatter` (see src/i18n/errors.ts): by `code`, else `message`.
   return new ApiError(
     response.status,
     body?.code ?? `HTTP_${response.status}`,
