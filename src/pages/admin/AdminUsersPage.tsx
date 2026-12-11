@@ -134,7 +134,7 @@ export function AdminUsersPage() {
     if (dialog?.kind !== 'deactivate') return
     // Mirrors the server rule, so the dialog fails fast instead of round-tripping.
     if (reason.trim().length < 5) {
-      setReasonError(t('validation.min2'))
+      setReasonError(t('validation.min5'))
       return
     }
     deactivateMutation.mutate(dialog.user.id)
