@@ -1,0 +1,24 @@
+{
+  "pkg": "happypet-web",
+  "globalName": "HappyPet",
+  "shape": "storybook",
+  "storybookConfigDir": ".storybook",
+  "storybookStatic": ".design-sync/sb-reference",
+  "entry": ".design-sync/ds-dist/ds-entry.js",
+  "buildCmd": "node_modules/.bin/esbuild src/ds-entry.ts --bundle --format=esm --platform=browser --target=es2022 --jsx=automatic --external:react --external:react-dom --external:react/jsx-runtime --outfile=.design-sync/ds-dist/ds-entry.js",
+  "provider": {
+    "component": "ToastProvider",
+    "inner": {
+      "component": "MemoryRouter"
+    }
+  },
+  "overrides": {
+    "Modal": {
+      "cardMode": "single",
+      "primaryStory": "Open"
+    }
+  },
+  "extraFonts": [
+    "src/fonts/fonts.css"
+  ]
+}
