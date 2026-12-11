@@ -552,6 +552,7 @@ export const en = {
   validation: {
     personalId11: 'The personal ID must be exactly 11 digits.',
     min2: 'At least 2 characters.',
+    min5: 'At least 5 characters.',
     max50: 'At most 50 characters.',
     max200: 'At most 200 characters.',
     birthRequired: 'Date of birth is required.',
@@ -604,7 +605,7 @@ export const en = {
     pets: 'Pets',
     petsLost: 'Lost',
     petsDeceased: 'Deceased',
-    petsMicrochipped: 'Microchipped',
+    petsMicrochipped: '{{count}} microchipped',
     byRole: 'By role',
   },
 

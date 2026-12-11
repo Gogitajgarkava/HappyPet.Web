@@ -543,6 +543,7 @@ export const ka = {
   validation: {
     personalId11: 'პირადი ნომერი უნდა შედგებოდეს 11 ციფრისგან.',
     min2: 'მინიმუმ 2 სიმბოლო.',
+    min5: 'მინიმუმ 5 სიმბოლო.',
     max50: 'მაქსიმუმ 50 სიმბოლო.',
     max200: 'მაქსიმუმ 200 სიმბოლო.',
     birthRequired: 'დაბადების თარიღი სავალდებულოა.',
@@ -595,7 +596,7 @@ export const ka = {
     pets: 'ცხოველები',
     petsLost: 'დაკარგული',
     petsDeceased: 'გარდაცვლილი',
-    petsMicrochipped: 'მიკროჩიპით',
+    petsMicrochipped: '{{count}} მიკროჩიპით',
     byRole: 'როლების მიხედვით',
   },
 
