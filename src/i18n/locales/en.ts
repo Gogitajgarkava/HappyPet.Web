@@ -732,6 +732,17 @@ export const en = {
   },
   pets: petsEn,
   health: healthEn,
+  notifications: {
+    title: 'Notifications',
+    description: 'Updates about your adoption applications and other events.',
+    bell: 'Notifications',
+    bellUnread: 'Notifications ({{count}} unread)',
+    markAllRead: 'Mark all as read',
+    viewAll: 'View all notifications',
+    empty: 'No notifications yet',
+    emptyHint: 'Application updates and other important events will show up here.',
+    loadError: 'Could not load notifications',
+  },
   account: accountEn,
   portal: portalEn,
 } satisfies Resources
