@@ -19,6 +19,7 @@ import { useAuth } from '../auth/AuthContext'
 import { Button, IconButton, Menu, cn } from './ui'
 import { BrandLockup, PawMark } from './BrandMark'
 import { LanguageSwitcher, ThemeSwitcher } from './LanguageSwitcher'
+import { NotificationBell } from './NotificationBell'
 
 // Evaluated once at module load: calling Date() during render is impure.
 const CURRENT_YEAR = new Date().getFullYear()
@@ -107,6 +108,7 @@ export function Layout() {
               <ThemeSwitcher size="sm" />
             </div>
             <LanguageSwitcher size="sm" />
+            {isAuthenticated && <NotificationBell />}
 
             {isAuthenticated && user ? (
               <div className="ml-1 hidden lg:block">

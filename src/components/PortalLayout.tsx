@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../auth/AuthContext'
 import { Badge, Button, IconButton, cn } from './ui'
 import { LanguageSwitcher, ThemeSwitcher } from './LanguageSwitcher'
+import { NotificationBell } from './NotificationBell'
 
 export interface PortalNavItem {
   to: string
@@ -179,6 +180,7 @@ export function PortalLayout({
                   <ThemeSwitcher size="sm" />
                 </div>
                 <LanguageSwitcher size="sm" />
+                <NotificationBell />
 
                 {user && (
                   <div className="ml-1 hidden items-center gap-2 border-l border-line pl-2.5 md:flex">

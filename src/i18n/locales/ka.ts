@@ -723,6 +723,17 @@ export const ka = {
   },
   pets: petsKa,
   health: healthKa,
+  notifications: {
+    title: 'შეტყობინებები',
+    description: 'განაცხადებზე და სხვა მოვლენებზე შეტყობინებები.',
+    bell: 'შეტყობინებები',
+    bellUnread: 'შეტყობინებები ({{count}} წაუკითხავი)',
+    markAllRead: 'ყველას წაკითხულად მონიშვნა',
+    viewAll: 'ყველა შეტყობინება',
+    empty: 'შეტყობინებები ჯერ არ გაქვს',
+    emptyHint: 'აქ გამოჩნდება განაცხადების სტატუსი და სხვა მნიშვნელოვანი მოვლენები.',
+    loadError: 'შეტყობინებები ვერ ჩაიტვირთა',
+  },
   account: accountKa,
   portal: portalKa,
 } as const
